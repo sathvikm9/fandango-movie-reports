@@ -2,6 +2,14 @@
 
 Owner-triggered USA showtime and seat-count reports for multiple Fandango movie IDs and dates. Independent of the DADA repository, website, schedules, credentials and manually approved seat exclusions.
 
+## Hosted Report Studio
+
+Open **https://sathvikm9.github.io/fandango-movie-reports/**. Import a ZIP/JSON, explore the data and download a JPEG. The blank site is public; imported files are processed in the browser, never uploaded or preloaded on the public site. There is no login, analytics or client-side GitHub token. A content-security policy blocks outbound connections from the app. External booking/GitHub links open only when the user chooses them.
+
+The fictional demo is clearly labelled on screen and on downloaded demo images. Importing an actual report removes the demo banner; different loaded reports remain selectable. Filters, notes, theatre detail, responsive pagination and report downloads run locally. Closing or reloading the tab clears imported files. This site generates reports from completed artifacts, not new source scans; the separate owner-controlled Actions workflow still handles scanning.
+
+GitHub Pages deploys on changes to the site/build code on `main`, or via **Publish report studio to GitHub Pages > Run workflow**. Result/checkpoint commits on `data` do not trigger website deployments. `npm run build:pages` produces `_site/index.html` and refuses a preloaded dataset. Build and counting-policy versions appear in the footer. No service worker caches older rules; refresh the page after an update, then reimport your file.
+
 ## Offline Interactive Viewer
 
 Download `viewer.html` from this repository and open it in a current Chrome or Edge browser. Drop a report ZIP (or `latest.json`) onto it, choose a file, paste a copied file, or paste the JSON text. No server, upload, account or internet connection is needed. Older browsers that cannot decompress ZIPs can import extracted JSON instead.

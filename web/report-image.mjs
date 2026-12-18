@@ -5,12 +5,12 @@ export function reportTime(value,zone){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).formatToParts(new Date(value));
   const p=Object.fromEntries(parts.map(p=>[p.type,p.value]));return `${p.month} ${ordinal(p.day)}, ${p.year} ${p.hour}:${p.minute}${p.dayPeriod.toLowerCase()} ${zone==='Asia/Kolkata'?'IST':p.timeZoneName}`;
 }
-export function imageModel(rows,date,checkedAt){
+export function imageModel(rows,date,checkedAt,{demo=false}={}){
   const states=groupRows(rows,r=>r.theater.state||'Unknown').sort((a,b)=>a.name.localeCompare(b.name));
   const theaters=groupRows(rows,r=>r.theater.id).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)||a.rows[0].theater.name.localeCompare(b.rows[0].theater.name)).slice(0,20);
   const chainOrder=['Regal','Cinemark','AMC','Independent/Others'];
   const chains=groupRows(rows,r=>r.theater.chain).sort((a,b)=>chainOrder.indexOf(a.name)-chainOrder.indexOf(b.name));
-  return {title:showsHeading(date),central:reportTime(checkedAt,'America/Chicago'),ist:reportTime(checkedAt,'Asia/Kolkata'),summary:summarize(rows),states,theaters,chains};
+  return {demo,title:showsHeading(date),central:reportTime(checkedAt,'America/Chicago'),ist:reportTime(checkedAt,'Asia/Kolkata'),summary:summarize(rows),states,theaters,chains};
 }
 export function drawReportImage(model){
   if(model.states.length>100)throw Error('Too many state groups for one image. Narrow your filters.');
@@ -56,7 +56,7 @@ export function drawReportImage(model){
   model.chains.forEach((c,i)=>{const yy=cy+93+i*58;if(i%2)rect(RX,yy,R,58,colors.stripe);const label=lines(c.name,290,25,2);label.forEach((v,j)=>text(v,chainX[0],yy+(label.length===1?29:18+j*26),{size:25,bold:true}));[c.theaters,c.shows,number(c.booked),percent(c.occupancy),dollars(c.grossCents)].forEach((v,k)=>text(v,chainX[k+1],yy+29,{size:27,align:'right',bold:k===4}));});
   const ty=cy+93+model.chains.length*58;rect(RX,ty,R,58,'#fbeff1');
   ['TOTAL',model.summary.theaters,model.summary.shows,number(model.summary.booked),percent(model.summary.occupancy),dollars(model.summary.grossCents)].forEach((v,k)=>text(v,chainX[k],ty+29,{size:26,bold:true,color:colors.red,align:k?'right':'left'}));
-  const notes=`Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
+  const notes=`${model.demo?'DEMO - FICTIONAL THEATRES AND DATA. ':''}Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
   const coverage=`${model.summary.unknown} unresolved shows excluded; ${model.summary.unpriced} known maps without pricing. ${model.summary.unmappedCapacity} reported capacity positions absent from maps; not added to observed availability.`;
   line(P,H-75,W-2*P);text(notes,P,H-47,{size:19,color:'#62686d',max:W-2*P});text(coverage,P,H-20,{size:19,color:'#62686d',max:W-2*P});
   return canvas;

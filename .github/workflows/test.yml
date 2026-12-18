@@ -11,3 +11,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - name: Verify standalone viewer is reproducible
+        run: |
+          npm run build:viewer
+          git diff --exit-code -- viewer.html

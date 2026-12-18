@@ -2,6 +2,14 @@
 
 Owner-triggered USA showtime and seat-count reports for multiple Fandango movie IDs and dates. Independent of the DADA repository, website, schedules, credentials and manually approved seat exclusions.
 
+## Offline Interactive Viewer
+
+Download `viewer.html` from this repository and open it in a current Chrome or Edge browser. Drop a report ZIP (or `latest.json`) onto it, choose a file, paste a copied file, or paste the JSON text. No server, upload, account or internet connection is needed. Older browsers that cannot decompress ZIPs can import extracted JSON instead.
+
+The viewer provides movie/date switching between imported files, search, state/chain filters, weighted totals, state/chain breakdowns, theatre details, every show, CSV export with exact cents, and a printable full filtered report. It recalculates from records, not the saved summary. Files stay in tab memory; closing the tab clears them. Reimport to reopen a report. Unknown data and source discrepancies remain visible. ZIP-bundled HTML is never executed.
+
+Run `npm run build:viewer` to regenerate the single file from `web/`. `node tools/build-viewer.mjs latest.json output/my-report.html` optionally builds a private local copy with that report preloaded; generated `output/` is gitignored. Never commit private preloaded reports without permission.
+
 ## Run From GitHub
 
 1. Open **Actions > Generate movie reports (manual only) > Run workflow**.

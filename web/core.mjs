@@ -16,7 +16,8 @@ export function validateReport(raw){
     return {id:t.id,name:t.name.slice(0,400),city:String(t.city??'').slice(0,200),state:String(t.state??'').slice(0,50),chain:canonicalChain(`${t.chain??''} ${t.name}`),shows:t.shows.map(s=>{
       if(++count>100000||typeof s.id!=='string'||typeof s.localDateTime!=='string'||!Number.isFinite(Date.parse(s.localDateTime))||!/^\d{4}-\d\d-\d\dT/.test(s.localDateTime))throw Error('Invalid show identity or too many shows');
       const key=t.id+':'+s.id;if(identities.has(key))throw Error('Duplicate show identity');identities.add(key);times.set(key,s.localDateTime);
-      return {id:s.id,localDateTime:s.localDateTime,format:legacyFormat(raw.movieId,raw.date,s.id,String(s.format??'Standard').slice(0,200)),bookingStatus:String(s.bookingStatus??'available'),bookingUrl:safeBooking(s.bookingUrl,raw.movieId)};
+      const sourceFormat=String(s.format??'Standard').slice(0,200);
+      return {id:s.id,localDateTime:s.localDateTime,format:legacyFormat(raw.movieId,raw.date,s.id,sourceFormat),bookingStatus:String(s.bookingStatus??'available'),bookingUrl:safeBooking(s.bookingUrl,raw.movieId)};
     })};
   });
   for(const input of raw.records){

@@ -92,5 +92,12 @@ const xdHashes = {
 };
 const xdSets = new Map(Object.entries(xdHashes).map(([key, hashes]) => [key, new Set(hashes)]));
 export function legacyFormat(movieId, date, showId, format) {
-  return format === 'Premium Format' && xdSets.get(`${movieId}:${date}`)?.has(showId) ? 'XD' : format;
+  const label=String(format??'Standard').trim()||'Standard';
+  if(label==='Premium Format'&&xdSets.get(`${movieId}:${date}`)?.has(showId))return 'XD';
+  if(/^(?:Cinemark )?XD$/i.test(label))return 'XD';
+  if(/^(?:Regal )?RPX$/i.test(label))return 'RPX';
+  if(/^(?:Cinemark )?D[\s-]?BOX$/i.test(label))return 'D-Box';
+  if(/^IMAX(?:\b|\s)/i.test(label))return 'IMAX';
+  if(/premium|large format|\bplf\b|dolby|screenx|4dx/i.test(label))return 'Other PLF';
+  return label;
 }

@@ -1,18 +1,15 @@
 import {businessDate} from './config.mjs';
 export function showFormat(header,amenities){
   const label=typeof header==='string'&&header.trim()?header.trim():'Standard';
-  if(label!=='Premium Format')return label;
-  const names=(Array.isArray(amenities)?amenities:[]).map(a=>typeof a?.name==='string'?a.name.trim():'');
-  const explicit=new Set(names.flatMap(name=>{
-    if(/^Cinemark XD$/i.test(name))return ['XD'];
-    if(/^IMAX(?:\b|\s)/i.test(name))return ['IMAX'];
-    if(/^RPX$|^Regal RPX$/i.test(name))return ['RPX'];
-    if(/^Dolby Cinema$/i.test(name))return ['Dolby Cinema'];
-    if(/^ScreenX$/i.test(name))return ['ScreenX'];
-    if(/^4DX$/i.test(name))return ['4DX'];
-    return [];
-  }));
-  return explicit.size===1?[...explicit][0]:label;
+  const names=[label,...(Array.isArray(amenities)?amenities:[]).map(a=>typeof a?.name==='string'?a.name.trim():'')];
+  // One show belongs to one format row; motion seats take priority in combined XD/D-Box groups.
+  if(names.some(name=>/^(?:Cinemark )?D[\s-]?BOX(?: Motion Seats)?$/i.test(name)))return 'D-Box';
+  if(names.some(name=>/^IMAX(?:\b|\s)/i.test(name)))return 'IMAX';
+  if(names.some(name=>/^(?:Regal )?RPX$/i.test(name)))return 'RPX';
+  if(names.some(name=>/^(?:Cinemark )?XD$/i.test(name)))return 'XD';
+  if(/^Standard$/i.test(label))return 'Standard';
+  if(/^3D$/i.test(label))return '3D';
+  return /premium|large format|\bplf\b|imax|dolby|screenx|4dx/i.test(label)||names.some(name=>/^Premium Large Format$/i.test(name))?'Other PLF':label;
 }
 export function parseListings(body,movieId,date){
   if(body?.error)throw Error('Source returned a listing error');

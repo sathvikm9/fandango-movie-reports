@@ -38,13 +38,27 @@ test('generic premium groups use explicit amenity format, never theatre name',()
   assert.equal(showFormat('Premium Format',[{name:'Regal RPX'}]),'RPX');
   assert.equal(showFormat('Premium Format',[{name:'RPX'},{name:'Reserved seating'}]),'RPX');
   assert.equal(showFormat('Premium Format',[{name:'IMAX with Laser'}]),'IMAX');
-  assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'IMAX'}]),'Premium Format');
-  assert.equal(showFormat('Premium Format',[{name:'Reserved seating'}]),'Premium Format');
-  assert.equal(showFormat('Standard',[{name:'Cinemark XD'}]),'Standard');
+  assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'IMAX'}]),'IMAX');
+  assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'D-Box'}]),'D-Box');
+  assert.equal(showFormat('Premium Format',[{name:'Cinemark D-BOX Motion Seats'}]),'D-Box');
+  assert.equal(showFormat('Premium Format',[{name:'Reserved seating'}]),'Other PLF');
+  assert.equal(showFormat('Premium Format',[{name:'Premium Large Format'}]),'Other PLF');
+  assert.equal(showFormat('Premium Format',[{name:'Dolby Cinema'}]),'Other PLF');
+  assert.equal(showFormat('3D',[]),'3D');
+  assert.equal(showFormat('Standard',[{name:'Cinemark XD'}]),'XD');
   const response=listing();response.theaterShowtimes.theaters[0].name='Cinemark Example and XD';
   response.theaterShowtimes.theaters[0].variants[0].filmFormatHeader='Premium Format';
   response.theaterShowtimes.theaters[0].variants[0].amenityGroups[0].amenities=[{name:'Cinemark XD'}];
   assert.equal(parseListings(response,movieId,date).theaters[0].shows[0].format,'XD');
+});
+test('same-time XD and D-Box screenings remain separate shows by source hash',()=>{
+  const first={id:'xd',type:'available',dateLocal:date+'T17:00:00-06:00',ticketingJumpPageURL:url('v2-xd')};
+  const second={...first,id:'dbox',ticketingJumpPageURL:url('v2-dbox')};
+  const response=listing([first]);
+  const variant=response.theaterShowtimes.theaters[0].variants[0];variant.filmFormatHeader='Premium Format';
+  variant.amenityGroups[0].amenities=[{name:'Cinemark XD'}];
+  variant.amenityGroups.push({...variant.amenityGroups[0],amenities:[{name:'Cinemark XD'},{name:'D-Box'}],showtimes:[second]});
+  assert.deepEqual(parseListings(response,movieId,date).theaters[0].shows.map(s=>s.format),['XD','D-Box']);
 });
 test('seat pricing uses adult base price and never counts explicit blocked positions as booked',()=>{
   const s=countSeats(raw(),'abcde');assert.equal(s.status,'verified');assert.equal(s.booked,1);assert.equal(s.blocked,1);assert.equal(s.grossCents,2165);assert.equal(s.capacity,3);

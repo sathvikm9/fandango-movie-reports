@@ -60,7 +60,7 @@ export function drawReportImage(model){
   ['TOTAL',model.summary.theaters,model.summary.shows,number(model.summary.booked),percent(model.summary.occupancy),dollars(model.summary.grossCents)].forEach((v,k)=>text(v,chainX[k],ty+29,{size:26,bold:true,color:colors.red,align:k?'right':'left'}));
   const fy=ty+58+64;section('FORMAT BREAKDOWN',RX,fy,R);rect(RX,fy+50,R,43,colors.stripe);
   const formatX=[RX+20,RX+475,RX+690,RX+905,RX+R-20];
-  ['SOURCE FORMAT','SHOWS','BOOKED','OCC.','EST. GROSS'].forEach((h,i)=>text(h,formatX[i],fy+72,{size:20,bold:true,align:i?'right':'left'}));
+  ['FORMAT','SHOWS','BOOKED','OCC.','EST. GROSS'].forEach((h,i)=>text(h,formatX[i],fy+72,{size:20,bold:true,align:i?'right':'left'}));
   let frow=fy+93;
   model.formats.forEach((f,i)=>{const h=formatHeights[i],label=lines(f.name,360,25,2);if(i%2)rect(RX,frow,R,h,colors.stripe);label.forEach((v,j)=>text(v,formatX[0],frow+(label.length===1?h/2:19+j*27),{size:25,bold:true}));[f.shows,number(f.booked),percent(f.occupancy),dollars(f.grossCents)].forEach((v,k)=>text(v,formatX[k+1],frow+h/2,{size:27,align:'right',bold:k===3}));frow+=h;});
   rect(RX,frow,R,58,'#fbeff1');['TOTAL',model.summary.shows,number(model.summary.booked),percent(model.summary.occupancy),dollars(model.summary.grossCents)].forEach((v,k)=>text(v,formatX[k],frow+29,{size:26,bold:true,color:colors.red,align:k?'right':'left'}));

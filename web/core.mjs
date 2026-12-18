@@ -28,7 +28,7 @@ export function validateReport(raw){
     if(r.status!=='unknown'&&(!integer(r.capacity)||!r.capacity||r.capacity>10000000||!integer(r.booked)||!integer(r.available)||r.booked+r.available>r.capacity||r.grossCents!==null&&(!integer(r.grossCents)||r.grossCents>10000000000)||r.currency!=='USD'))throw Error('Invalid seat counts or price');
     records.set(key,{status:r.status,checkedAt:r.checkedAt,capacity:r.status==='unknown'?null:r.capacity,booked:r.status==='unknown'?null:r.booked,available:r.status==='unknown'?null:r.available,grossCents:r.status==='unknown'?null:r.grossCents,occupancy:r.status==='unknown'?null:100*r.booked/r.capacity,unmappedCapacity:integer(r.unmappedCapacity)&&r.unmappedCapacity<10000000?r.unmappedCapacity:0,reason:typeof r.reason==='string'?r.reason.slice(0,600):'',warnings:Array.isArray(r.warnings)?r.warnings.filter(w=>typeof w==='string').map(w=>w.slice(0,600)):[]});
   }
-  return {movieId:raw.movieId,date:raw.date,mode:raw.mode,demo:raw.demo===true,checkedAt:raw.checkedAt,startedAt:raw.startedAt,scope:String(raw.scope??''),coverage:raw.coverage??{},theaters,records,raw};
+  return {movieId:raw.movieId,movieTitle:typeof raw.movieTitle==='string'?raw.movieTitle.slice(0,80):'',date:raw.date,mode:raw.mode,demo:raw.demo===true,checkedAt:raw.checkedAt,startedAt:raw.startedAt,scope:String(raw.scope??''),coverage:raw.coverage??{},theaters,records,raw};
 }
 export function makeRows(report){return report.theaters.flatMap(t=>t.shows.map(s=>({theater:t,show:s,record:report.records.get(t.id+':'+s.id)})));}
 export function summarize(rows){

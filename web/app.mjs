@@ -3,6 +3,10 @@ import {showsHeading,imageModel,drawReportImage} from './report-image.mjs';
 import {demoReport} from './demo.mjs';
 import {COUNTING_VERSION} from '../src/seat-policy.mjs';
 const $=id=>document.getElementById(id),loaded=new Map(),historyEntries=new Map();let active=null,activeKey=null,tab='overview',page=0,visibleRows=[],busy=false,exporting=false,importCount=0,switchRequest=0;
+const hiddenStore='frame-hidden-report-history-v1';
+let hiddenReports=new Set();
+if(HOSTED_VIEWER)try{const saved=JSON.parse(localStorage.getItem(hiddenStore)??'[]');if(Array.isArray(saved))hiddenReports=new Set(saved.filter(key=>typeof key==='string'&&key.length<180).slice(0,1000));}catch{}
+function saveHidden(){try{localStorage.setItem(hiddenStore,JSON.stringify([...hiddenReports]));}catch{}}
 const smallScreen=window.matchMedia('(max-width:650px)'),pageSize=()=>smallScreen.matches?10:50;
 const num=n=>n===null||n===undefined?'Unknown':n.toLocaleString('en-US');
 const pct=n=>n===null||n===undefined?'Unknown':n.toFixed(1)+'%';
@@ -11,14 +15,21 @@ function localTime(value){const hour=Number(value.slice(11,13)),minute=value.sli
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'success';}
 function setBusy(value){busy=value;for(const id of ['choose','paste-load'])$(id).disabled=value;}
 function historyKey(entry){return `remote:${entry.sha}:${entry.movieId}:${entry.date}:${entry.scope}:${entry.mode}`;}
+function visibleHistoryCount(){return [...historyEntries.keys()].filter(key=>!hiddenReports.has(key)).length;}
+function reportLabel(key){
+  const entry=historyEntries.get(key);
+  if(entry)return `Movie ${entry.movieId}${entry.movieTitle?` · ${entry.movieTitle}`:''} · ${showsHeading(entry.date)} · ${entry.kind==='recalculated'?'Rebuilt':'Scanned'} ${clock(entry.eventAt,'America/Chicago')} CT${entry.scope==='nationwide'?'':' · pilot'}${entry.mode==='showtimes'?' · showtimes only':''}`;
+  const report=loaded.get(key);
+  return report?`${report.demo?'Demo':'Imported'} · Movie ${report.movieId}${report.movieTitle?` · ${report.movieTitle}`:''} · ${showsHeading(report.date)} · ${clock(report.checkedAt,'America/Chicago')} CT`:'Choose a completed scan';
+}
 function renderHistory(){
-  const remote=[...historyEntries].map(([key,entry])=>`<option value="${esc(key)}">Movie ${esc(entry.movieId)} · ${esc(showsHeading(entry.date))} · ${entry.kind==='recalculated'?'Rebuilt':'Scanned'} ${esc(clock(entry.eventAt,'America/Chicago'))} CT${entry.scope==='nationwide'?'':' · pilot'}${entry.mode==='showtimes'?' · showtimes only':''}</option>`);
-  const imported=[...loaded].filter(([key])=>!historyEntries.has(key)).map(([key,report])=>`<option value="${esc(key)}">${report.demo?'Demo':'Imported'} · Movie ${esc(report.movieId)} · ${esc(showsHeading(report.date))} · ${esc(clock(report.checkedAt,'America/Chicago'))} CT</option>`);
-  $('report-switch').innerHTML=remote.join('')+imported.join('')||'<option value="">No completed reports yet</option>';
-  if(activeKey)$('report-switch').value=activeKey;
+  const keys=[...historyEntries.keys()].filter(key=>!hiddenReports.has(key)).concat([...loaded.keys()].filter(key=>!historyEntries.has(key)));
+  $('history-list').innerHTML=keys.length?keys.map(key=>`<div class="history-row ${key===activeKey?'current':''}"><button type="button" class="history-open" data-open="${esc(key)}">${esc(reportLabel(key))}</button><button type="button" class="history-hide" data-hide="${esc(key)}" aria-label="${historyEntries.has(key)?'Hide':'Remove'} ${esc(reportLabel(key))} from this page" title="${historyEntries.has(key)?'Hide on this device; GitHub scan is unchanged':'Remove imported report'}">×</button></div>`).join(''):'<p class="history-empty">No visible reports. Restore hidden scans or import a ZIP.</p>';
+  $('history-trigger').textContent=activeKey?reportLabel(activeKey):'Choose a completed scan';
+  $('restore-history').hidden=hiddenReports.size===0;
   $('history').hidden=!HOSTED_VIEWER&&loaded.size===0;
 }
-function activate(key){activeKey=key;active=loaded.get(key);$('report-switch').value=key;page=0;$('search').value='';
+function activate(key){activeKey=key;active=loaded.get(key);renderHistory();page=0;$('search').value='';
   $('state').innerHTML='<option value="">All states</option>'+[...new Set(active.theaters.map(t=>t.state))].sort().map(s=>`<option value="${esc(s)}">${esc(s||'Unspecified')}</option>`).join('');
   $('chain').innerHTML='<option value="">All chains</option>'+[...new Set(active.theaters.map(t=>t.chain))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
   $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=exporting;document.body.classList.add('has-report');$('demo-banner').hidden=!active.demo;document.querySelector('.intro h1').textContent='Your report workspace.';
@@ -33,7 +44,7 @@ async function openHistory(key){
   const request=++switchRequest;
   if(loaded.has(key)){activate(key);return;}
   const entry=historyEntries.get(key);if(!entry)return;
-  $('report-switch').disabled=true;$('history-note').textContent='Opening completed report…';
+  $('history-trigger').textContent='Opening completed report…';$('history-note').textContent='Opening completed report…';
   try{
     const response=await fetch(snapshotUrl(entry),{cache:'force-cache'});
     if(!response.ok)throw Error(`Report download failed (HTTP ${response.status})`);
@@ -42,9 +53,18 @@ async function openHistory(key){
     const report=validateReport(JSON.parse(text));
     if(report.movieId!==entry.movieId||report.date!==entry.date||report.scope!==entry.scope||report.mode!==entry.mode||report.checkedAt!==entry.checkedAt)throw Error('Snapshot does not match its history entry.');
     addReport(text,'completed GitHub scan',key);
-    $('history-note').textContent=`${historyEntries.size} completed scans available. Select another run to compare.`;
-  }catch(error){if(request===switchRequest){message(`Could not open this run: ${error.message}. You can still import its ZIP.`,true);$('history-note').textContent='Select another run or import a ZIP.';if(activeKey)$('report-switch').value=activeKey;}}
-  finally{if(request===switchRequest)$('report-switch').disabled=false;}
+    $('history-note').textContent=`${visibleHistoryCount()} visible completed scans. Select another run to compare.`;
+  }catch(error){if(request===switchRequest){message(`Could not open this run: ${error.message}. You can still import its ZIP.`,true);$('history-note').textContent='Select another run or import a ZIP.';renderHistory();}}
+}
+function hideReport(key){
+  if(historyEntries.has(key)){hiddenReports.add(key);saveHidden();loaded.delete(key);}
+  else loaded.delete(key);
+  if(activeKey===key){
+    switchRequest++;activeKey=null;active=null;$('dashboard').hidden=true;$('empty').hidden=false;$('download-report').disabled=true;document.body.classList.remove('has-report');
+    const next=[...historyEntries.keys()].find(candidate=>!hiddenReports.has(candidate))??loaded.keys().next().value;
+    renderHistory();if(next)openHistory(next);
+  }else renderHistory();
+  message(historyEntries.has(key)?'Hidden from this device only. The GitHub scan is unchanged. Use Restore hidden to bring it back.':'Imported report removed from this tab.');
 }
 async function refreshHistory(autoOpen=false){
   if(!HOSTED_VIEWER)return;
@@ -55,8 +75,9 @@ async function refreshHistory(autoOpen=false){
     if(!response.ok)throw Error(`History request failed (HTTP ${response.status})`);
     const entries=validateHistoryIndex(await response.json());
     historyEntries.clear();for(const entry of entries)historyEntries.set(historyKey(entry),entry);
-    renderHistory();$('history-note').textContent=entries.length?`${entries.length} completed scans. Choose a movie, show date and scan time.`:'No completed scans indexed yet. You can still import a ZIP.';
-    if(autoOpen&&entries.length)await openHistory(historyKey(entries[0]));
+    renderHistory();$('history-note').textContent=entries.length?`${visibleHistoryCount()} visible completed scans. Choose a movie, show date and scan time.`:'No completed scans indexed yet. You can still import a ZIP.';
+    const first=entries.find(entry=>!hiddenReports.has(historyKey(entry)));
+    if(autoOpen&&first)await openHistory(historyKey(first));
   }catch(error){$('history-note').textContent='History is temporarily unavailable. Import a ZIP or try Refresh.';message(`Could not load scan history: ${error.message}`,true);}
   finally{$('refresh-history').disabled=false;}
 }
@@ -124,7 +145,8 @@ $('clear-filters').onclick=()=>{$('search').value='';$('state').value='';$('chai
 $('try-demo').onclick=()=>addReport(JSON.stringify(demoReport()),'fictional demo');
 $('demo-import').onclick=()=>$('file').click();
 $('help-open').onclick=()=>$('help').showModal();$('help-close').onclick=()=>$('help').close();
-$('report-switch').onchange=e=>openHistory(e.target.value);
+$('history-list').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.hide){hideReport(button.dataset.hide);}else if(button.dataset.open){$('history-menu').open=false;openHistory(button.dataset.open);}};
+$('restore-history').onclick=()=>{hiddenReports.clear();saveHidden();renderHistory();$('history-note').textContent='Hidden scans restored. Select a run to open it.';};
 $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=0;render();});

@@ -4,7 +4,7 @@ Owner-triggered USA showtime and seat-count reports for multiple Fandango movie 
 
 ## Hosted Report Studio
 
-Open **https://sathvikm9.github.io/fandango-movie-reports/**. The hosted site loads the newest completed report automatically; choose an older run from **Report history** by movie, show date and scan completion time. You can still import a ZIP/JSON and download a JPEG. Hosted history fetches public, read-only JSON from this repository's `data` branch. Imported files are processed in the browser and never uploaded. There is no login, analytics or client-side GitHub token. The content-security policy permits report downloads only from `raw.githubusercontent.com`; external booking/GitHub links open only when chosen.
+Open **https://sathvikm9.github.io/fandango-movie-reports/**. The hosted site loads the newest completed report automatically; choose an older run from **Report history** by movie code/name, show date and scan completion time. Each history row has an × to hide it on this device; **Restore hidden** brings it back. Nothing is deleted from GitHub. You can still import a ZIP/JSON and download a JPEG. Hosted history fetches public, read-only JSON from this repository's `data` branch. Imported files are processed in the browser and never uploaded. There is no login, analytics or client-side GitHub token. The content-security policy permits report downloads only from `raw.githubusercontent.com`; external booking/GitHub links open only when chosen.
 
 The fictional demo is clearly labelled on screen and on downloaded demo images. Opening an actual report removes the demo banner; past completed runs and imported reports remain selectable. Filters, notes, theatre detail, responsive pagination and report downloads run locally. Closing or reloading the tab clears imported files. This site reads completed scans; the separate owner-controlled Actions workflow still handles scanning.
 
@@ -25,10 +25,11 @@ Run `npm run build:viewer` to regenerate the single file from `web/`. `node tool
 1. Open **Actions > Generate movie reports (manual only) > Run workflow**.
 2. For different movies on different dates, enter `movie_date_pairs`, for example `111111:2027-01-11,222222:2027-01-13,333333:2027-01-09`. Replace those example IDs with real numeric Fandango movie IDs, not IMDb/TMDB IDs or theatre IDs. This creates exactly three jobs, one for each specified pair.
 3. Leave `movie_ids` and `dates` blank when using pairs. Alternatively, leave `movie_date_pairs` blank and supply `movie_ids` plus `dates` to scan every movie on every date, as before. Mixing formats is rejected rather than silently creating unwanted scans.
-4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
-5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
-6. Use the checkbox guide below. For a normal fresh scan, leave `resume` checked, `include_next_day` and `recalculate_only` unchecked, and check `confirm_access` only if you have the required permission.
-7. Open the hosted site and choose the completed scan from Report history. The Actions artifact remains available for ZIP/HTML/CSV download for seven days.
+4. Optionally enter `movie_names` for readable job/history labels. For one movie, enter `Kaaka`; for several, enter `248728=Kaaka;247784=Dada`. IDs still determine the scanned movie. A name is carried forward on later scans of the same movie/date if the field is left blank.
+5. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
+6. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
+7. Use the checkbox guide below. For a normal fresh scan, leave `resume` checked, `include_next_day` and `recalculate_only` unchecked, and check `confirm_access` only if you have the required permission.
+8. Open the hosted site and choose the completed scan from Report history. The Actions artifact remains available for ZIP/HTML/CSV download for seven days.
 
 Explicit pairs run only the requested combinations. The same movie can appear in several pairs for several dates. Duplicate pairs are removed. The alternative ID/date lists remain a cross-product: two IDs and two dates create four jobs. Maximum in either format: four distinct movies, seven distinct dates, twelve actual combinations per dispatch. The plan job lists every exact movie/date before scanning. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
 

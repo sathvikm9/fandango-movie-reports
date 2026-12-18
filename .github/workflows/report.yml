@@ -14,6 +14,10 @@ on:
         description: 'Alternative: dates for EVERY ID above (YYYY-MM-DD, comma separated). Leave blank when using movie_date_pairs.'
         type: string
         required: false
+      movie_names:
+        description: 'Optional display names: one movie = Kaaka; multiple = 248728=Kaaka;247784=Dada. Names do not affect scanning.'
+        type: string
+        required: false
       mode:
         description: Showtimes only, or showtimes plus seats and estimated gross
         type: choice
@@ -60,6 +64,7 @@ jobs:
         env:
           MOVIE_DATE_PAIRS: ${{ inputs.movie_date_pairs }}
           MOVIE_IDS: ${{ inputs.movie_ids }}
+          MOVIE_NAMES: ${{ inputs.movie_names }}
           SHOW_DATES: ${{ inputs.dates }}
           SEARCH_ZIPS: ${{ inputs.search_zips }}
           SCAN_MODE: ${{ inputs.mode }}
@@ -95,7 +100,7 @@ jobs:
       max-parallel: 1
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    name: Movie ${{ matrix.movieId }} / ${{ matrix.date }}
+    name: Movie ${{ matrix.movieId }}${{ matrix.movieTitle && format(' - {0}', matrix.movieTitle) || '' }} / ${{ matrix.date }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -109,6 +114,7 @@ jobs:
       - name: Discover, checkpoint, count seats and publish reports
         env:
           MOVIE_IDS: ${{ matrix.movieId }}
+          MOVIE_NAMES: ${{ matrix.movieTitle }}
           SHOW_DATES: ${{ matrix.date }}
           SEARCH_ZIPS: ${{ inputs.search_zips }}
           SCAN_MODE: ${{ inputs.mode }}

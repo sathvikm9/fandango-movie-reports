@@ -23,3 +23,11 @@ test('explicit-pair limits are based on actual requested jobs, not a hypothetica
   const tooMany=['111111','222222','333333','444444'].flatMap(id=>dates.map(date=>`${id}:${date}`));assert.throws(()=>parseInputs({MOVIE_DATE_PAIRS:tooMany.join(',')}),/12/);
   assert.throws(()=>parseInputs({MOVIE_DATE_PAIRS:['1','2','3','4','5'].map(id=>`${id}:2027-01-11`).join(',')}),/1-4/);
 });
+test('optional movie names label exact IDs without changing requested pairs',()=>{
+  const singles=parseInputs({MOVIE_DATE_PAIRS:'248728:2027-01-12',MOVIE_NAMES:'Kaaka'});
+  assert.deepEqual(singles.include,[{movieId:'248728',date:'2027-01-12',movieTitle:'Kaaka'}]);
+  const multi=parseInputs({MOVIE_DATE_PAIRS:'248728:2027-01-12,247784:2026-12-23',MOVIE_NAMES:'248728=Kaaka;247784=Dada'});
+  assert.deepEqual(multi.include,[{movieId:'248728',date:'2027-01-12',movieTitle:'Kaaka'},{movieId:'247784',date:'2026-12-23',movieTitle:'Dada'}]);
+  assert.throws(()=>parseInputs({MOVIE_DATE_PAIRS:'248728:2027-01-12',MOVIE_NAMES:'247784=Dada'}),/requested ID/);
+  assert.throws(()=>parseInputs({MOVIE_DATE_PAIRS:'248728:2027-01-12',MOVIE_NAMES:'Kaaka|bad'}),/Movie names/);
+});

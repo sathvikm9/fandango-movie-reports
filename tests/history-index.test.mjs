@@ -37,4 +37,8 @@ test('history entries reject forged paths, revisions and mismatched reports',()=
   assert.throws(()=>historyEntry(name,sha,{...report(entry.checkedAt),movieId:'123456'}));
   assert.throws(()=>validateHistoryIndex({version:1,entries:[entry,entry]}));
   assert.throws(()=>snapshotUrl({...entry,scope:'../secret'}));
+  const titled=historyEntry(name,sha,{...report(entry.checkedAt),movieTitle:'Kaaka'});
+  assert.equal(titled.movieTitle,'Kaaka');
+  assert.equal(validateHistoryIndex({version:1,entries:[titled]})[0].movieTitle,'Kaaka');
+  assert.throws(()=>historyEntry(name,sha,{...report(entry.checkedAt),movieTitle:'Bad | name'}));
 });

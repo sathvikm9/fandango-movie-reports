@@ -14,7 +14,7 @@ const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
 if(config.include.length!==1)throw Error('Runner accepts one matrix combination');
 if(process.env.CONFIRM_ACCESS!=='true')throw Error('Confirm authorized source access before a live scan');
 if(process.env.GITHUB_REPOSITORY&&process.env.GITHUB_REPOSITORY!=='sathvikm9/fandango-movie-reports')throw Error('This workflow must not publish into the existing DADA repository');
-const {movieId,date}=config.include[0],scope=scopeKey(config.zips);
+const {movieId,date,movieTitle}=config.include[0],scope=scopeKey(config.zips);
 const root=path.resolve(process.env.STATE_DIR??'state-data'),out=path.resolve(process.env.OUTPUT_DIR??'output');
 const directory=path.join(root,'movies',movieId,date,scope,config.mode);
 fs.mkdirSync(directory,{recursive:true});fs.mkdirSync(out,{recursive:true});
@@ -55,6 +55,7 @@ try{
   const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0}));persist();}});
   if(result.complete){
     const {data}=result;
+    if(movieTitle||previous?.movieTitle)data.movieTitle=movieTitle??previous.movieTitle;
     // Never replace readable completed seat data with an all-failed map batch.
     if(!recalculateOnly&&data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');
     const report=reports(data);data.summary=report.summary;

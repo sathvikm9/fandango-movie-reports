@@ -7,6 +7,7 @@ import {mergeHistory} from './seats.mjs';
 import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
 import {recalculateReport} from './seat-policy.mjs';
+import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -24,7 +25,7 @@ let lastPublish=0;
 function persist(force=false){
   if(process.env.PUBLISH_DATA!=='true'||!force&&Date.now()-lastPublish<60000)return;
   if(!fs.existsSync(path.join(root,'.git')))throw Error('Publication requires the separate data branch checkout');
-  runGit(['add','movies','source-pause.json']);
+  runGit(['add','movies','source-pause.json',...(fs.existsSync(path.join(root,'history-index.json'))?['history-index.json']:[])]);
   if(runGit(['status','--porcelain']).trim()){
     runGit(['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m',`Report ${movieId} ${date}: checkpoint/publication`]);
     runGit(['push','origin','HEAD:data']);
@@ -69,6 +70,11 @@ try{
     if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Paused safely\nRun the same inputs with Resume enabled. The previous completed report is unchanged.\n');
   }
   persist(true);
+  if(result.complete){
+    const indexed=rebuildHistoryIndex(root);
+    persist(true);
+    console.log(`Published history index with ${indexed} completed report revisions.`);
+  }
 }catch(error){
   if(error instanceof Restricted)write(pauseFile,{until:new Date(Date.now()+3600000).toISOString(),reason:error.message});
   if(checkpoint)write(checkpointFile,checkpoint);

@@ -5,6 +5,7 @@ on:
     paths:
       - 'web/**'
       - 'src/seat-policy.mjs'
+      - 'src/history-index.mjs'
       - 'tools/build-viewer.mjs'
       - 'tools/build-pages.mjs'
       - 'package.json'

@@ -4,11 +4,11 @@ Owner-triggered USA showtime and seat-count reports for multiple Fandango movie 
 
 ## Hosted Report Studio
 
-Open **https://sathvikm9.github.io/fandango-movie-reports/**. Import a ZIP/JSON, explore the data and download a JPEG. The blank site is public; imported files are processed in the browser, never uploaded or preloaded on the public site. There is no login, analytics or client-side GitHub token. A content-security policy blocks outbound connections from the app. External booking/GitHub links open only when the user chooses them.
+Open **https://sathvikm9.github.io/fandango-movie-reports/**. The hosted site loads the newest completed report automatically; choose an older run from **Report history** by movie, show date and scan completion time. You can still import a ZIP/JSON and download a JPEG. Hosted history fetches public, read-only JSON from this repository's `data` branch. Imported files are processed in the browser and never uploaded. There is no login, analytics or client-side GitHub token. The content-security policy permits report downloads only from `raw.githubusercontent.com`; external booking/GitHub links open only when chosen.
 
-The fictional demo is clearly labelled on screen and on downloaded demo images. Importing an actual report removes the demo banner; different loaded reports remain selectable. Filters, notes, theatre detail, responsive pagination and report downloads run locally. Closing or reloading the tab clears imported files. This site generates reports from completed artifacts, not new source scans; the separate owner-controlled Actions workflow still handles scanning.
+The fictional demo is clearly labelled on screen and on downloaded demo images. Opening an actual report removes the demo banner; past completed runs and imported reports remain selectable. Filters, notes, theatre detail, responsive pagination and report downloads run locally. Closing or reloading the tab clears imported files. This site reads completed scans; the separate owner-controlled Actions workflow still handles scanning.
 
-GitHub Pages deploys on changes to the site/build code on `main`, or via **Publish report studio to GitHub Pages > Run workflow**. Result/checkpoint commits on `data` do not trigger website deployments. `npm run build:pages` produces `_site/index.html` and refuses a preloaded dataset. Build and counting-policy versions appear in the footer. No service worker caches older rules; refresh the page after an update, then reimport your file.
+GitHub Pages deploys on changes to the site/build code on `main`, or via **Publish report studio to GitHub Pages > Run workflow**. Each successful scan updates `history-index.json` on the separate `data` branch, so new results appear without redeploying the site. The index points to immutable data-branch commits: repeated scans never overwrite historical selections. **Publish existing report history** backfills the index from previously completed scans without contacting Fandango. `npm run build:pages` produces `_site/index.html` with no preloaded dataset. Refresh History in the site if a just-finished scan is not listed yet.
 
 ## Offline Interactive Viewer
 
@@ -28,7 +28,7 @@ Run `npm run build:viewer` to regenerate the single file from `web/`. `node tool
 4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
 5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
 6. Use the checkbox guide below. For a normal fresh scan, leave `resume` checked, `include_next_day` and `recalculate_only` unchecked, and check `confirm_access` only if you have the required permission.
-7. Open each movie/date job and download its `movie-ID-DATE-MODE` artifact. Unzip and open `report.html`; `shows.csv` and `latest.json` are also provided.
+7. Open the hosted site and choose the completed scan from Report history. The Actions artifact remains available for ZIP/HTML/CSV download for seven days.
 
 Explicit pairs run only the requested combinations. The same movie can appear in several pairs for several dates. Duplicate pairs are removed. The alternative ID/date lists remain a cross-product: two IDs and two dates create four jobs. Maximum in either format: four distinct movies, seven distinct dates, twelve actual combinations per dispatch. The plan job lists every exact movie/date before scanning. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
 
@@ -73,9 +73,10 @@ movies/<movieId>/<YYYY-MM-DD>/<nationwide-or-ZIP-scope>/<seats-or-showtimes>/
   report.html
   shows.csv
 source-pause.json
+history-index.json
 ```
 
-Artifacts expire after seven days. The data branch retains the latest files and Git history; monitor repository size and plan retention before frequent high-volume use. Public repository code and report data are visible to everyone. GitHub Pages hosts only the blank, browser-only report viewer; it does not host report data or expose a public scan API.
+Artifacts expire after seven days. The data branch retains latest files and earlier completed revisions in Git history; the hosted site fetches them through the public history index. Monitor repository size and plan retention before frequent high-volume use. Public repository code and report data are visible to everyone. GitHub Pages hosts the viewer, not a scan API.
 
 ## What Counts Mean
 

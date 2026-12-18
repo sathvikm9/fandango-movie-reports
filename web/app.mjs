@@ -2,7 +2,7 @@ import {MAX_JSON,esc,dollars,exactDollars,validateReport,makeRows,summarize,grou
 import {showsHeading,imageModel,drawReportImage} from './report-image.mjs';
 import {demoReport} from './demo.mjs';
 import {COUNTING_VERSION} from '../src/seat-policy.mjs';
-const $=id=>document.getElementById(id),loaded=new Map();let active=null,tab='overview',page=0,visibleRows=[],busy=false,exporting=false;
+const $=id=>document.getElementById(id),loaded=new Map(),historyEntries=new Map();let active=null,activeKey=null,tab='overview',page=0,visibleRows=[],busy=false,exporting=false,importCount=0,switchRequest=0;
 const smallScreen=window.matchMedia('(max-width:650px)'),pageSize=()=>smallScreen.matches?10:50;
 const num=n=>n===null||n===undefined?'Unknown':n.toLocaleString('en-US');
 const pct=n=>n===null||n===undefined?'Unknown':n.toFixed(1)+'%';
@@ -10,7 +10,15 @@ const clock=(value,zone)=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:
 function localTime(value){const hour=Number(value.slice(11,13)),minute=value.slice(14,16);return `${hour%12||12}:${minute} ${hour>=12?'PM':'AM'}`;}
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'success';}
 function setBusy(value){busy=value;for(const id of ['choose','paste-load'])$(id).disabled=value;}
-function activate(key){active=loaded.get(key);$('report-switch').value=key;page=0;$('search').value='';
+function historyKey(entry){return `remote:${entry.sha}:${entry.movieId}:${entry.date}:${entry.scope}:${entry.mode}`;}
+function renderHistory(){
+  const remote=[...historyEntries].map(([key,entry])=>`<option value="${esc(key)}">Movie ${esc(entry.movieId)} · ${esc(showsHeading(entry.date))} · ${entry.kind==='recalculated'?'Rebuilt':'Scanned'} ${esc(clock(entry.eventAt,'America/Chicago'))} CT${entry.scope==='nationwide'?'':' · pilot'}${entry.mode==='showtimes'?' · showtimes only':''}</option>`);
+  const imported=[...loaded].filter(([key])=>!historyEntries.has(key)).map(([key,report])=>`<option value="${esc(key)}">${report.demo?'Demo':'Imported'} · Movie ${esc(report.movieId)} · ${esc(showsHeading(report.date))} · ${esc(clock(report.checkedAt,'America/Chicago'))} CT</option>`);
+  $('report-switch').innerHTML=remote.join('')+imported.join('')||'<option value="">No completed reports yet</option>';
+  if(activeKey)$('report-switch').value=activeKey;
+  $('history').hidden=!HOSTED_VIEWER&&loaded.size===0;
+}
+function activate(key){activeKey=key;active=loaded.get(key);$('report-switch').value=key;page=0;$('search').value='';
   $('state').innerHTML='<option value="">All states</option>'+[...new Set(active.theaters.map(t=>t.state))].sort().map(s=>`<option value="${esc(s)}">${esc(s||'Unspecified')}</option>`).join('');
   $('chain').innerHTML='<option value="">All chains</option>'+[...new Set(active.theaters.map(t=>t.chain))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
   $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=exporting;document.body.classList.add('has-report');$('demo-banner').hidden=!active.demo;document.querySelector('.intro h1').textContent='Your report workspace.';
@@ -18,8 +26,39 @@ function activate(key){active=loaded.get(key);$('report-switch').value=key;page=
   $('report-meta').textContent=`Checked ${clock(active.checkedAt,'America/Chicago')} Central · ${clock(active.checkedAt,'Asia/Kolkata')} IST · ${active.scope||'Imported scope'}`;
   render();
 }
-function addReport(text,label){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const report=validateReport(JSON.parse(text)),key=`${report.movieId}:${report.date}:${report.scope}:${report.mode}`;loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
-  $('report-switch').innerHTML=[...loaded].map(([k,r])=>`<option value="${esc(k)}">${r.demo?'Demo / ':esc(r.movieId)+' / '}${esc(r.date)} / ${esc(r.mode)}${r.scope==='nationwide'||r.demo?'':' / pilot'}</option>`).join('');activate(key);message(report.demo?'Demo preview loaded. All theatres and figures in this sample are fictional.':`Loaded ${label}: ${report.theaters.length.toLocaleString()} theatres, ${makeRows(report).length.toLocaleString()} shows. Data stays on this device.`);
+function addReport(text,label,key=`import:${++importCount}`){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const report=validateReport(JSON.parse(text));loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
+  renderHistory();activate(key);message(report.demo?'Demo preview loaded. All theatres and figures in this sample are fictional.':`Loaded ${label}: ${report.theaters.length.toLocaleString()} theatres, ${makeRows(report).length.toLocaleString()} shows.${historyEntries.has(key)?' Public report opened from GitHub.':' Imported data stays on this device.'}`);
+}
+async function openHistory(key){
+  const request=++switchRequest;
+  if(loaded.has(key)){activate(key);return;}
+  const entry=historyEntries.get(key);if(!entry)return;
+  $('report-switch').disabled=true;$('history-note').textContent='Opening completed report…';
+  try{
+    const response=await fetch(snapshotUrl(entry),{cache:'force-cache'});
+    if(!response.ok)throw Error(`Report download failed (HTTP ${response.status})`);
+    if(Number(response.headers.get('content-length'))>MAX_JSON)throw Error('Report exceeds the 20 MB limit.');
+    const text=await response.text();if(request!==switchRequest)return;
+    const report=validateReport(JSON.parse(text));
+    if(report.movieId!==entry.movieId||report.date!==entry.date||report.scope!==entry.scope||report.mode!==entry.mode||report.checkedAt!==entry.checkedAt)throw Error('Snapshot does not match its history entry.');
+    addReport(text,'completed GitHub scan',key);
+    $('history-note').textContent=`${historyEntries.size} completed scans available. Select another run to compare.`;
+  }catch(error){if(request===switchRequest){message(`Could not open this run: ${error.message}. You can still import its ZIP.`,true);$('history-note').textContent='Select another run or import a ZIP.';if(activeKey)$('report-switch').value=activeKey;}}
+  finally{if(request===switchRequest)$('report-switch').disabled=false;}
+}
+async function refreshHistory(autoOpen=false){
+  if(!HOSTED_VIEWER)return;
+  $('refresh-history').disabled=true;$('history-note').textContent='Checking completed GitHub scans…';
+  try{
+    const url=`https://raw.githubusercontent.com/${REPORT_REPOSITORY}/data/history-index.json?at=${Date.now()}`;
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok)throw Error(`History request failed (HTTP ${response.status})`);
+    const entries=validateHistoryIndex(await response.json());
+    historyEntries.clear();for(const entry of entries)historyEntries.set(historyKey(entry),entry);
+    renderHistory();$('history-note').textContent=entries.length?`${entries.length} completed scans. Choose a movie, show date and scan time.`:'No completed scans indexed yet. You can still import a ZIP.';
+    if(autoOpen&&entries.length)await openHistory(historyKey(entries[0]));
+  }catch(error){$('history-note').textContent='History is temporarily unavailable. Import a ZIP or try Refresh.';message(`Could not load scan history: ${error.message}`,true);}
+  finally{$('refresh-history').disabled=false;}
 }
 async function importFiles(files){if(busy)return;setBusy(true);let imported=0;
   try{for(const file of files){if(file.size>50*1024*1024)throw Error('File exceeds the 50 MB limit.');message(`Reading ${file.name}…`);let text;
@@ -64,7 +103,7 @@ content.innerHTML=`<div class="grid"><section class="panel"><div class="panel-he
     <dt>Audit and legacy files</dt><dd>The current counting policy is applied when older files are imported. Provider-reconciled and sold-out history estimates stay labeled. The JSON retains raw evidence; corrected category-specific counts are not invented when excluded seat identities are unknown.</dd>
     <dt>After-midnight performances</dt><dd>Returned next-day shows before 4 AM may belong to the selected cinema day. Actual dates remain visible beside showtimes. Query policy: ${esc(c.queryPolicy??'not specified')}.</dd>
     <dt>Format breakdown</dt><dd>Uses show-specific source format evidence, not the theatre name. Explicit D-Box, IMAX, RPX and XD amenities are shown separately; combined XD/D-Box shows count under D-Box so each show appears once. Other premium groups are combined as Other PLF. The two older Jan 11/12 ZIPs use exact verified XD hashes; their remaining generic premium shows appear under Other PLF. Standalone 3D remains 3D.</dd>
-    <dt>Local-only import</dt><dd>Files stay in this tab, not on a server. ZIP imports read latest.json only and never execute bundled HTML. No third-party fonts, scripts, analytics or network requests are needed.</dd></dl></section>${warningList(visibleRows)}`;
+    <dt>Report access</dt><dd>Hosted history reads completed public reports from this repository's data branch. Manual ZIP and JSON imports stay in this tab and never upload. ZIP imports read latest.json only and never execute bundled HTML. No third-party fonts, analytics or account access are used.</dd></dl></section>${warningList(visibleRows)}`;
   }
 }
 $('choose').onclick=()=>$('file').click();$('file').onchange=e=>importFiles(e.target.files);
@@ -78,14 +117,15 @@ let dragDepth=0;
 document.addEventListener('dragenter',e=>{if([...e.dataTransfer?.types??[]].includes('Files')){dragDepth++;document.body.classList.add('dragging');}});
 document.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)document.body.classList.remove('dragging');});
 document.addEventListener('drop',()=>{dragDepth=0;document.body.classList.remove('dragging');});
-$('policy-version').textContent=`Counting rules v${COUNTING_VERSION} / browser-only`;
+$('policy-version').textContent=`Counting rules v${COUNTING_VERSION} / browser rendering`;
 smallScreen.addEventListener('change',()=>{page=0;if(active)render();});
 document.querySelector('.filters').insertAdjacentHTML('afterend','<div class="filter-actions"><span id="match-label"></span><button id="clear-filters" class="quiet">Clear filters</button></div>');
 $('clear-filters').onclick=()=>{$('search').value='';$('state').value='';$('chain').value='';$('sort').value='gross';page=0;render();};
 $('try-demo').onclick=()=>addReport(JSON.stringify(demoReport()),'fictional demo');
 $('demo-import').onclick=()=>$('file').click();
 $('help-open').onclick=()=>$('help').showModal();$('help-close').onclick=()=>$('help').close();
-$('report-switch').onchange=e=>activate(e.target.value);
+$('report-switch').onchange=e=>openHistory(e.target.value);
+$('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=0;render();});
 $('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable(rows);$('detail').showModal();}});
@@ -102,3 +142,4 @@ $('download-report').onclick=async()=>{
   }catch(e){message(e.message,true);}finally{exporting=false;button.disabled=!active;button.textContent='Download Report';button.removeAttribute('aria-busy');}
 };
 try{const initial=JSON.parse($('initial-data').textContent);if(initial)addReport(JSON.stringify(initial),'your supplied report');}catch(e){message(e.message,true);}
+if(HOSTED_VIEWER){$('history').hidden=false;$('refresh-history').hidden=false;renderHistory();refreshHistory(true);}

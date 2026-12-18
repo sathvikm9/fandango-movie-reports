@@ -3,7 +3,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(fileURLToPath(new URL('../',import.meta.url)));
-execFileSync(process.execPath,['tools/build-viewer.mjs'],{cwd:root,stdio:'inherit'});
+execFileSync(process.execPath,['tools/build-viewer.mjs'],{cwd:root,stdio:'inherit',env:{...process.env,VIEWER_HOSTED:'true'}});
 let html=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
 if(!/<script id="initial-data" type="application\/json">null<\/script>/.test(html))throw Error('Hosted build must never contain a preloaded report');
 const sha=/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA??'')?process.env.GITHUB_SHA.slice(0,7):'local';
@@ -11,4 +11,4 @@ html=html.replace('id="site-version">Standalone viewer','id="site-version">Build
 const output=path.join(root,'_site');fs.mkdirSync(output,{recursive:true});
 fs.writeFileSync(path.join(output,'index.html'),html);
 fs.writeFileSync(path.join(output,'.nojekyll'),'');
-console.log('Blank, browser-only report studio built in _site/. No report files are published.');
+console.log('Hosted report studio built in _site/. Reports are fetched from the public data branch.');

@@ -36,6 +36,7 @@ test('listing parser isolates movies, retains soldout/disabled and deduplicates 
 test('generic premium groups use explicit amenity format, never theatre name',()=>{
   assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'Reserved seating'}]),'XD');
   assert.equal(showFormat('Premium Format',[{name:'Regal RPX'}]),'RPX');
+  assert.equal(showFormat('Premium Format',[{name:'RPX'},{name:'Reserved seating'}]),'RPX');
   assert.equal(showFormat('Premium Format',[{name:'IMAX with Laser'}]),'IMAX');
   assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'IMAX'}]),'Premium Format');
   assert.equal(showFormat('Premium Format',[{name:'Reserved seating'}]),'Premium Format');

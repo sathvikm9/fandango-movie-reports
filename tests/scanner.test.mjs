@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
 import {parseListings,mergeTheaters,chain,showFormat} from '../src/listings.mjs';
 import {countSeats,soldOutFallback,mergeHistory} from '../src/seats.mjs';
-import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy} from '../src/engine.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy,retryableSeatRecord} from '../src/engine.mjs';
 import {sourceClient,Restricted} from '../src/source.mjs';
 import {reports,totals,money} from '../src/report.mjs';
 const movieId='123456',date='2026-12-23';
@@ -138,6 +138,29 @@ test('failed maps get one bounded second pass and source errors never fabricate 
   const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let count=0;
   const result=await scan(c,{save:async()=>{},get:async url=>url.includes('seatMap')?(++count===1?{error:'HTTP 500'}:{body:raw()}):{body:listing()}});
   assert.equal(count,2);assert.equal(result.data.records[0].status,'verified');
+});
+test('general-admission map gets exactly one delayed retry after the full first pass',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0,elapsed=0;const waits=[];
+  const result=await scan(c,{now:()=>elapsed,retryDelayMs:30000,pause:async ms=>{waits.push(ms);elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls===1?{error:'general-admission'}:{body:raw()}):{body:listing()}});
+  assert.equal(calls,2);assert.deepEqual(waits,[30000]);assert.equal(result.data.records[0].status,'verified');
+  assert.equal(result.data.coverage.mapRetries,1);assert.equal(result.data.coverage.recoveredMaps,1);
+  assert.equal(retryableSeatRecord({status:'unknown',reason:'general-admission'}),true);
+  assert.equal(retryableSeatRecord({status:'unknown',reason:'sold-out'}),false);
+  assert.equal(retryableSeatRecord({status:'unknown',reason:'no-seat-map-hash'}),false);
+});
+test('retry wait and one retry survive a paused checkpoint',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0,elapsed=0,waits=0;
+  const options={now:()=>elapsed,retryDelayMs:30000,pause:async ms=>{waits++;elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls===1?{error:'general-admission'}:{body:raw()}):{body:listing()}};
+  const first=await scan(c,{...options,budgetMs:50000});assert.equal(first.complete,false);assert.equal(c.stage,'retry');assert.equal(c.retryCursor,0);assert.equal(waits,0);
+  const second=await scan(c,{...options,budgetMs:100000});assert.equal(second.complete,true);assert.equal(waits,1);assert.equal(calls,2);assert.equal(c.retryCursor,1);
+});
+test('transient retry failure does not erase first-pass map evidence',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0;
+  const invalid=raw();invalid.totalSeatCount=20;invalid.totalAvailableSeatCount=10;
+  const result=await scan(c,{save:async()=>{},get:async url=>url.includes('seatMap')?(++calls===1?{body:invalid}:{error:'HTTP 500'}):{body:listing()}});
+  assert.equal(calls,2);assert.equal(result.data.records[0].status,'unknown');assert.equal(result.data.records[0].reason,'counting-discrepancy');
+  assert.equal(result.data.records[0].retryReason,'HTTP 500');assert.equal(result.data.records[0].rawMap.positions,3);
+  assert.equal(result.data.coverage.recoveredMaps,0);
 });
 test('2,000-map batches have no small-show cap and keep exact identity',async()=>{
   const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});

@@ -59,7 +59,7 @@ The latest measured full run (Dec 23 movie 247784) issued 1,308 baseline listing
 
 Resuming an unfinished legacy two-day checkpoint with the new default removes pending next-date queries while preserving completed selected-date work and valid discovered listings. An already running job continues its original code; to adopt the new policy immediately, cancel it and dispatch the same inputs on `main` with `resume=true`. The most recent minute of unsaved work may repeat. Enabling the extended fallback on an unfinished cinema-day scan requires `resume=false`.
 
-The previous completed report is retained until a discovery sweep finishes. Partial progress is never presented as a complete nationwide result. Unknown individual seat maps remain explicitly unknown, rather than zero sold. All-failed seat batches do not replace a readable completed report.
+The previous completed report is retained until a discovery sweep finishes. Partial progress is never presented as a complete nationwide result. After the first seat-map sweep, the server waits 30 seconds and retries each unknown map once, including general-admission and counting-discrepancy responses. Sold-out map responses and listings without a usable hash are not retried: the map endpoint cannot provide ordinary geometry in those cases. An HTTP 403/429 stops the scan instead of starting a retry. Retry progress is checkpointed, and the Actions summary reports attempted and recovered maps. A transient retry failure does not discard a first-pass map with raw evidence. Unknown individual seat maps remain explicitly unknown, rather than zero sold. All-failed seat batches do not replace a readable completed report.
 
 ## Results And Storage
 

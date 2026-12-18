@@ -1,4 +1,4 @@
-export const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const escape=s=>String(s??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const money=c=>c===null?'Unknown':'$'+(Math.floor(c/100)+(c%100>=40?1:0)).toLocaleString('en-US');
 export function totals(data){
   const known=data.records.filter(r=>['verified','map-derived','soldout-estimate'].includes(r.status));

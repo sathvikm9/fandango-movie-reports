@@ -39,8 +39,8 @@ jobs:
     outputs:
       matrix: ${{ steps.inputs.outputs.matrix }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22'
       - name: Validate inputs without accessing the source
@@ -82,12 +82,12 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: Movie ${{ matrix.movieId }} / ${{ matrix.date }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: data
           path: state-data
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '22'
       - name: Discover, checkpoint, count seats and publish reports
@@ -104,7 +104,7 @@ jobs:
         run: npm run scan
       - name: Downloadable result or failure explanation
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: movie-${{ matrix.movieId }}-${{ matrix.date }}-${{ inputs.mode }}
           path: output/

@@ -1,3 +1,4 @@
+import {reconcileRecord} from '../src/seat-policy.mjs';
 export const MAX_JSON=20*1024*1024;
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -17,8 +18,9 @@ export function validateReport(raw){
       return {id:s.id,localDateTime:s.localDateTime,format:String(s.format??'Standard').slice(0,200),bookingStatus:String(s.bookingStatus??'available'),bookingUrl:safeBooking(s.bookingUrl,raw.movieId)};
     })};
   });
-  for(const r of raw.records){
-    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','map-derived','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
+  for(const input of raw.records){
+    const r=reconcileRecord(input);
+    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','provider-reconciled','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
     const key=r.theaterId+':'+r.showId;
     if(!identities.has(key)||recordIds.has(key)||r.localDateTime!==times.get(key)||!Number.isFinite(Date.parse(r.checkedAt))||Date.parse(r.checkedAt)>Date.parse(raw.checkedAt))throw Error('Orphan, duplicate or mismatched seat record');recordIds.add(key);
     if(r.status!=='unknown'&&(!integer(r.capacity)||!r.capacity||r.capacity>10000000||!integer(r.booked)||!integer(r.available)||r.booked+r.available>r.capacity||r.grossCents!==null&&(!integer(r.grossCents)||r.grossCents>10000000000)||r.currency!=='USD'))throw Error('Invalid seat counts or price');

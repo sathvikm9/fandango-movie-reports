@@ -26,6 +26,10 @@ on:
         description: Optional extra next-date sweep. Usually unnecessary; returned after-midnight shows are always retained.
         type: boolean
         default: false
+      recalculate_only:
+        description: Rebuild saved completed report with current counting rules. No Fandango requests.
+        type: boolean
+        default: false
       confirm_access:
         description: I have appropriate permission to collect and publish source data; I accept source and GitHub usage limits.
         type: boolean
@@ -107,6 +111,7 @@ jobs:
           STATE_DIR: state-data
           OUTPUT_DIR: output
           PUBLISH_DATA: 'true'
+          RECALCULATE_ONLY: ${{ inputs.recalculate_only }}
         run: npm run scan
       - name: Downloadable result or failure explanation
         if: always()

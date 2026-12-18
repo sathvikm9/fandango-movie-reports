@@ -58,12 +58,19 @@ Artifacts expire after seven days. The data branch retains the latest files and 
 
 - Booked means source reserved/held seat-map positions, not confirmed paid sales.
 - Wheelchair and companion positions are included in total capacity and occupancy; `O`/`X` non-sale positions do not contribute to booked count or gross.
-- Only explicit non-sale records explaining the provider capacity difference permit reconciliation. Other discrepancies are labeled map-derived. Missing provider counters do not erase otherwise valid seat records, but are flagged.
+- `R` does not distinguish paid bookings, temporary holds and implicit blocked positions. Do not treat all R as sold, or discard all R as blocked. Counting policy version 2 reconciles capacity only when valid provider availability exactly matches the individual available records and provider capacity does not exceed mapped positions. It subtracts explicit non-sale positions first, then the remaining capacity gap from R positions. Aggregate corrections are labeled `provider-reconciled`, not exact sales. Original counts are retained in `rawMap` for auditing; excluded seat identities are not invented.
+- Missing provider counters, mismatched availability or provider capacity larger than the map produce `unknown / counting-discrepancy`. Raw evidence is preserved but excluded from booked, capacity, occupancy and gross totals. Groups are not presented as adjusted per-category counts when the excluded seat identities are unknown.
 - Gross uses a seating area's unambiguous listed adult/base ticket price. Fees, taxes, refunds, discounts and actual amounts paid are unavailable. Ambiguous prices remain unknown. Gross totals may cover only priced maps.
 - Money display uses the requested 40-cent rounding threshold; CSV/JSON preserve cents.
-- A sold-out estimate needs current `PerformanceSoldOut` confirmation plus previously verified capacity for the exact movie/date/theatre/hash/time. A newly encountered sold-out show without history remains unknown. Generic failures never imply sold out.
+- A sold-out estimate needs current `PerformanceSoldOut` confirmation plus previously verified or provider-reconciled capacity for the exact movie/date/theatre/hash/time. Corrected capacity is retained in history; extra R map positions never return in the fallback. A newly encountered sold-out show without history remains unknown. Generic failures never imply sold out.
 - DADA-specific front-row exclusions and manual gross entries are NOT imported. Movie-specific corrections require audited, exact-identity rules, never global heuristics.
 - The target date includes returned next-day performances before 4 AM in each theatre's local time. Only the selected source cinema day is queried by default; a separate following-date sweep is optional. Full ZIP-plan completion is not proof of exhaustive USA theatre coverage.
+
+### Correct Saved Reports Without Rescanning
+
+Set `recalculate_only=true` in Run workflow with the same movie/date/mode/ZIP scope as a completed report. The job reads saved counts, applies the current counting policy, regenerates HTML/CSV/JSON and updates history without any Fandango requests. Source `checkedAt` remains unchanged; `recalculatedAt` records the correction time. A correction to an implicitly excluded R count requires a uniform known price; mixed-price exclusions leave gross unknown because exact excluded seat identities are not established.
+
+The offline viewer applies the same policy to older ZIPs at import. Re-download the current `viewer.html` to see corrected totals; old viewer copies and already downloaded ZIPs do not update themselves.
 
 ## Source And Hosting Restrictions
 

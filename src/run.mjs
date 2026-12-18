@@ -6,8 +6,10 @@ import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy} from './engine.
 import {mergeHistory} from './seats.mjs';
 import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
+import {recalculateReport} from './seat-policy.mjs';
 
 const config=parseInputs(process.env);
+const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
 if(config.include.length!==1)throw Error('Runner accepts one matrix combination');
 if(process.env.CONFIRM_ACCESS!=='true')throw Error('Confirm authorized source access before a live scan');
 if(process.env.GITHUB_REPOSITORY&&process.env.GITHUB_REPOSITORY!=='sathvikm9/fandango-movie-reports')throw Error('This workflow must not publish into the existing DADA repository');
@@ -31,32 +33,35 @@ function persist(force=false){
 }
 const pauseFile=path.join(root,'source-pause.json');
 if(!fs.existsSync(pauseFile))write(pauseFile,{until:null});
-const paused=load(pauseFile);if(paused?.until&&Date.parse(paused.until)>Date.now())throw Error(`Source cooldown active until ${paused.until}; no requests made`);
+const paused=load(pauseFile);if(!recalculateOnly&&paused?.until&&Date.parse(paused.until)>Date.now())throw Error(`Source cooldown active until ${paused.until}; no requests made`);
 const checkpointFile=path.join(directory,'checkpoint.json'),latestFile=path.join(directory,'latest.json');
 const previous=load(latestFile);
+if(recalculateOnly&&(!previous||previous.movieId!==movieId||previous.date!==date||previous.mode!==config.mode||previous.scope!==scope))throw Error('No matching completed report for recalculation');
 const historyFile=path.join(directory,'history.json');
 const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
 const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
-let checkpoint=process.env.RESUME!=='false'?load(checkpointFile):null;
+let checkpoint=!recalculateOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
 if(checkpoint&&(checkpoint.version!==1||checkpoint.movieId!==movieId||checkpoint.date!==date||checkpoint.mode!==config.mode||checkpoint.scope!==scope))throw Error('Checkpoint identity mismatch');
-if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000)checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope,includeNextDay:config.includeNextDay});
-else resumeFailedDiscovery(setQueryPolicy(checkpoint,config.includeNextDay));
+if(!recalculateOnly){
+  if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000)checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope,includeNextDay:config.includeNextDay});
+  else resumeFailedDiscovery(setQueryPolicy(checkpoint,config.includeNextDay));
+}
 let saves=0;
 try{
-  const result=await scan(checkpoint,{get:sourceClient(),previous:history,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor}));persist();}});
+  const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor}));persist();}});
   if(result.complete){
     const {data}=result;
     // Never replace readable completed seat data with an all-failed map batch.
-    if(data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');
+    if(!recalculateOnly&&data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');
     const report=reports(data);data.summary=report.summary;
     write(historyFile,mergeHistory(history,data));
     write(latestFile,data);
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
-    console.log(JSON.stringify({complete:true,movieId,date,scope,summary:report.summary}));
+    console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,summary:report.summary}));
     if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps.\n\nDownload the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{
     fs.writeFileSync(path.join(out,'PAUSED.txt'),'Time budget reached. Partial results are NOT published as a complete report. Run the same inputs with resume=true; completed requests are checkpointed.');
@@ -66,7 +71,7 @@ try{
   persist(true);
 }catch(error){
   if(error instanceof Restricted)write(pauseFile,{until:new Date(Date.now()+3600000).toISOString(),reason:error.message});
-  write(checkpointFile,checkpoint);
+  if(checkpoint)write(checkpointFile,checkpoint);
   fs.writeFileSync(path.join(out,'ERROR.txt'),error.message);
   persist(true);throw error;
 }

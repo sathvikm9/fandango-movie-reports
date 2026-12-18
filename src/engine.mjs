@@ -2,6 +2,7 @@ import {nextDate} from './config.mjs';
 import {parseListings,mergeTheaters} from './listings.mjs';
 import {countSeats,soldOutFallback} from './seats.mjs';
 import {Restricted} from './source.mjs';
+import {COUNTING_VERSION,reconcileRecord} from './seat-policy.mjs';
 export function newCheckpoint({movieId,date,zips,mode,scope,includeNextDay=false}){
   return {version:1,movieId,date,mode,scope,queryPolicy:includeNextDay?'extended':'cinema-day',createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>(includeNextDay?[date,nextDate(date)]:[date]).map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],discoveryRetried:false};
 }
@@ -26,6 +27,7 @@ export function resumeFailedDiscovery(c){
 }
 export async function scan(checkpoint,{get,save,previous,now=Date.now,budgetMs=40*60000}={}){
   const c=checkpoint,deadline=now()+budgetMs;
+  c.records=c.records.map(reconcileRecord);
   const checkpointSave=async()=>{c.updatedAt=new Date(now()).toISOString();await save(c);};
   const listing=async task=>{
     const u=new URL(`https://www.fandango.com/napi/theaterShowtimeGroupings/${c.movieId}/${task.day}`);
@@ -80,6 +82,6 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,budgetMs=4
     }
     c.stage='complete';await checkpointSave();
     const checkedAt=new Date(now()).toISOString();
-    return {complete:true,data:{version:1,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
+    return {complete:true,data:{version:1,countingVersion:COUNTING_VERSION,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
   }catch(error){c.lastError=error.message;await checkpointSave();throw error;}
 }

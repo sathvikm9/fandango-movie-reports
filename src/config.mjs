@@ -6,14 +6,21 @@ export function calendarDate(value){
 export const nextDate=date=>new Date(Date.parse(calendarDate(date)) + 86400000).toISOString().slice(0,10);
 function list(text){return [...new Set(String(text??'').trim().split(/[\s,;]+/).filter(Boolean))];}
 export function parseInputs(env){
-  const movies=list(env.MOVIE_IDS),dates=list(env.SHOW_DATES),zips=list(env.SEARCH_ZIPS);
+  let movies=list(env.MOVIE_IDS),dates=list(env.SHOW_DATES),include;
+  const pairs=list(String(env.MOVIE_DATE_PAIRS??'').replace(/\s*:\s*/g,':')),zips=list(env.SEARCH_ZIPS);
+  if(pairs.length){
+    if(movies.length||dates.length)throw Error('Use movie_date_pairs OR movie_ids + dates, not both. Leave the other fields blank.');
+    include=pairs.map(pair=>{const match=/^([1-9]\d{0,8}):(\d{4}-\d{2}-\d{2})$/.exec(pair);if(!match)throw Error('Each pair must be numericMovieID:YYYY-MM-DD, separated by commas');return {movieId:match[1],date:calendarDate(match[2])};});
+    movies=[...new Set(include.map(p=>p.movieId))];dates=[...new Set(include.map(p=>p.date))];
+  }
   if(!movies.length||movies.length>4||movies.some(m=>!(/^[1-9]\d{0,8}$/.test(m))))throw Error('Supply 1-4 numeric Fandango movie IDs');
   if(!dates.length||dates.length>7)throw Error('Supply 1-7 dates');dates.forEach(calendarDate);
-  if(movies.length*dates.length>12)throw Error('At most 12 movie/date combinations per dispatch');
+  include??=movies.flatMap(movieId=>dates.map(date=>({movieId,date})));
+  if(include.length>12)throw Error('At most 12 movie/date combinations per dispatch');
   if(zips.length>50||zips.some(z=>!/^\d{5}$/.test(z)))throw Error('Pilot ZIPs must be five digits, at most 50');
   if(!['showtimes','seats'].includes(env.SCAN_MODE??'seats'))throw Error('Invalid scan mode');
   if(env.INCLUDE_NEXT_DAY!==undefined&&!['true','false'].includes(env.INCLUDE_NEXT_DAY))throw Error('Invalid next-day fallback flag');
-  return {include:movies.flatMap(movieId=>dates.map(date=>({movieId,date}))),zips,mode:env.SCAN_MODE??'seats',includeNextDay:env.INCLUDE_NEXT_DAY==='true'};
+  return {include,pairing:pairs.length?'explicit':'cross-product',zips,mode:env.SCAN_MODE??'seats',includeNextDay:env.INCLUDE_NEXT_DAY==='true'};
 }
 export function businessDate(time,date){
   if(typeof time!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)$/.test(time)||!Number.isFinite(Date.parse(time)))return false;

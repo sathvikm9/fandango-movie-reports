@@ -2,14 +2,18 @@ name: Generate movie reports (manual only)
 on:
   workflow_dispatch:
     inputs:
+      movie_date_pairs:
+        description: 'Specific pairs: 111111:2027-01-11,222222:2027-01-13,333333:2027-01-09. Use real IDs. Leave movie_ids/dates blank.'
+        type: string
+        required: false
       movie_ids:
-        description: Numeric Fandango IDs, comma separated (e.g. 247784,248046). Maximum 4.
+        description: 'Alternative: IDs for ALL dates below. Leave blank when using movie_date_pairs. Maximum 4 movies.'
         type: string
-        required: true
+        required: false
       dates:
-        description: YYYY-MM-DD dates, comma separated. IDs x dates; maximum 12 combinations.
+        description: 'Alternative: dates for EVERY ID above (YYYY-MM-DD, comma separated). Leave blank when using movie_date_pairs.'
         type: string
-        required: true
+        required: false
       mode:
         description: Showtimes only, or showtimes plus seats and estimated gross
         type: choice
@@ -54,6 +58,7 @@ jobs:
       - name: Validate inputs without accessing the source
         id: inputs
         env:
+          MOVIE_DATE_PAIRS: ${{ inputs.movie_date_pairs }}
           MOVIE_IDS: ${{ inputs.movie_ids }}
           SHOW_DATES: ${{ inputs.dates }}
           SEARCH_ZIPS: ${{ inputs.search_zips }}

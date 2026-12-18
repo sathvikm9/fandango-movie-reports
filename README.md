@@ -23,14 +23,14 @@ Run `npm run build:viewer` to regenerate the single file from `web/`. `node tool
 ## Run From GitHub
 
 1. Open **Actions > Generate movie reports (manual only) > Run workflow**.
-2. Enter `movie_ids`, for example `247784,248046`. Use numeric IDs from Fandango movie-overview URLs, not IMDb/TMDB IDs or theatre IDs.
-3. Enter `dates`, for example `2026-12-23,2026-12-24`.
+2. For different movies on different dates, enter `movie_date_pairs`, for example `111111:2027-01-11,222222:2027-01-13,333333:2027-01-09`. Replace those example IDs with real numeric Fandango movie IDs, not IMDb/TMDB IDs or theatre IDs. This creates exactly three jobs, one for each specified pair.
+3. Leave `movie_ids` and `dates` blank when using pairs. Alternatively, leave `movie_date_pairs` blank and supply `movie_ids` plus `dates` to scan every movie on every date, as before. Mixing formats is rejected rather than silently creating unwanted scans.
 4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
 5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
 6. Leave `resume` enabled and `include_next_day` disabled. Confirm authorized source access, then run.
 7. Open each movie/date job and download its `movie-ID-DATE-MODE` artifact. Unzip and open `report.html`; `shows.csv` and `latest.json` are also provided.
 
-Inputs are a cross-product: two IDs and two dates create four jobs. Maximum: four movies, seven dates, twelve combinations per dispatch. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
+Explicit pairs run only the requested combinations. The same movie can appear in several pairs for several dates. Duplicate pairs are removed. The alternative ID/date lists remain a cross-product: two IDs and two dates create four jobs. Maximum in either format: four distinct movies, seven distinct dates, twelve actual combinations per dispatch. The plan job lists every exact movie/date before scanning. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
 
 ## Large Scans And Resume
 

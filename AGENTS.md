@@ -3,7 +3,7 @@
 - Work only in this repository. Do not change `sathvikm9/PeddiVinayaka`, its Actions, data branch or deployed DADA website.
 - Keep manual owner dispatch only. No new schedules, emails or public scan API without an explicit user request and an appropriate authorized source arrangement.
 - Workflow inputs are numeric movie IDs and real ISO dates, never shell fragments or arbitrary endpoints. Use environment variables for Actions inputs; never interpolate user input into a shell script.
-- Input lists form a Cartesian product. Keep per-movie/date/scope/mode storage isolation. Verify pricing/history cannot cross those boundaries.
+- `movie_date_pairs` specifies exact `ID:YYYY-MM-DD` requests; never expand it into a Cartesian product. The legacy `movie_ids` + `dates` lists still form a Cartesian product. Reject mixed formats and deduplicate pairs. Keep per-movie/date/scope/mode isolation and test that unrelated dates are never scheduled.
 - Default to offline tests. Do not run nationwide source scans just to test a code edit. Use mocks, then an explicitly requested small ZIP pilot.
 - `src/config.mjs`: validation and business dates. `src/listings.mjs`: source listing parser and merge identity. `src/seats.mjs`: map counting/pricing/history. `src/source.mjs`: paced read-only source adapter. `src/engine.mjs`: checkpointable discovery/seats/retry state machine. `src/run.mjs`: filesystem/publication and cooldown. `src/report.mjs`: escaped HTML and CSV.
 - Preserve explicit soldout/disabled performances and next-day-before-4-AM listings. Never merge auditoriums by clock time.

@@ -56,7 +56,8 @@ export function drawReportImage(model){
   model.chains.forEach((c,i)=>{const yy=cy+93+i*58;if(i%2)rect(RX,yy,R,58,colors.stripe);const label=lines(c.name,290,25,2);label.forEach((v,j)=>text(v,chainX[0],yy+(label.length===1?29:18+j*26),{size:25,bold:true}));[c.theaters,c.shows,number(c.booked),percent(c.occupancy),dollars(c.grossCents)].forEach((v,k)=>text(v,chainX[k+1],yy+29,{size:27,align:'right',bold:k===4}));});
   const ty=cy+93+model.chains.length*58;rect(RX,ty,R,58,'#fbeff1');
   ['TOTAL',model.summary.theaters,model.summary.shows,number(model.summary.booked),percent(model.summary.occupancy),dollars(model.summary.grossCents)].forEach((v,k)=>text(v,chainX[k],ty+29,{size:26,bold:true,color:colors.red,align:k?'right':'left'}));
-  const notes=`Booked/held and gross are estimates. ${model.summary.unknown} unknown/unreconciled shows excluded from seat totals; ${model.summary.unpriced} known maps without pricing. Current filters applied.`;
-  line(P,H-75,W-2*P);text(notes,P,H-39,{size:19,color:'#62686d',max:W-2*P});
+  const notes=`Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
+  const coverage=`${model.summary.unknown} unresolved shows excluded; ${model.summary.unpriced} known maps without pricing. ${model.summary.unmappedCapacity} reported capacity positions absent from maps; not added to observed availability.`;
+  line(P,H-75,W-2*P);text(notes,P,H-47,{size:19,color:'#62686d',max:W-2*P});text(coverage,P,H-20,{size:19,color:'#62686d',max:W-2*P});
   return canvas;
 }

@@ -1,9 +1,9 @@
 export const escape=s=>String(s??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const money=c=>c===null?'Unknown':'$'+(Math.floor(c/100)+(c%100>=40?1:0)).toLocaleString('en-US');
 export function totals(data){
-  const known=data.records.filter(r=>['verified','provider-reconciled','soldout-estimate'].includes(r.status));
+  const known=data.records.filter(r=>['verified','provider-reconciled','count-agreement','soldout-estimate'].includes(r.status));
   const seats=known.reduce((a,r)=>a+r.capacity,0),booked=known.reduce((a,r)=>a+r.booked,0);
-  return {theaters:data.theaters.length,shows:data.theaters.reduce((n,t)=>n+t.shows.length,0),knownMaps:known.length,unknownMaps:data.mode==='seats'?data.records.length-known.length:null,capacity:seats||null,booked:known.length?booked:null,occupancy:seats?booked/seats*100:null,grossCents:known.some(r=>r.grossCents!==null)?known.reduce((n,r)=>n+(r.grossCents??0),0):null,unpricedMaps:known.filter(r=>r.grossCents===null).length};
+  return {theaters:data.theaters.length,shows:data.theaters.reduce((n,t)=>n+t.shows.length,0),knownMaps:known.length,unknownMaps:data.mode==='seats'?data.records.length-known.length:null,capacity:seats||null,booked:known.length?booked:null,occupancy:seats?booked/seats*100:null,grossCents:known.some(r=>r.grossCents!==null)?known.reduce((n,r)=>n+(r.grossCents??0),0):null,unpricedMaps:known.filter(r=>r.grossCents===null).length,countAgreementMaps:known.filter(r=>r.status==='count-agreement').length,unmappedCapacity:known.reduce((n,r)=>n+(r.unmappedCapacity??0),0)};
 }
 function csvCell(s){let value=String(s??'');if(/^[=+\-@\t\r]/.test(value))value="'"+value;return '"'+value.replaceAll('"','""')+'"';}
 export function reports(data){

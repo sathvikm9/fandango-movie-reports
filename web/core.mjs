@@ -20,11 +20,11 @@ export function validateReport(raw){
   });
   for(const input of raw.records){
     const r=reconcileRecord(input);
-    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','provider-reconciled','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
+    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','provider-reconciled','count-agreement','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
     const key=r.theaterId+':'+r.showId;
     if(!identities.has(key)||recordIds.has(key)||r.localDateTime!==times.get(key)||!Number.isFinite(Date.parse(r.checkedAt))||Date.parse(r.checkedAt)>Date.parse(raw.checkedAt))throw Error('Orphan, duplicate or mismatched seat record');recordIds.add(key);
     if(r.status!=='unknown'&&(!integer(r.capacity)||!r.capacity||r.capacity>10000000||!integer(r.booked)||!integer(r.available)||r.booked+r.available>r.capacity||r.grossCents!==null&&(!integer(r.grossCents)||r.grossCents>10000000000)||r.currency!=='USD'))throw Error('Invalid seat counts or price');
-    records.set(key,{status:r.status,checkedAt:r.checkedAt,capacity:r.status==='unknown'?null:r.capacity,booked:r.status==='unknown'?null:r.booked,available:r.status==='unknown'?null:r.available,grossCents:r.status==='unknown'?null:r.grossCents,occupancy:r.status==='unknown'?null:100*r.booked/r.capacity,reason:typeof r.reason==='string'?r.reason.slice(0,600):'',warnings:Array.isArray(r.warnings)?r.warnings.filter(w=>typeof w==='string').map(w=>w.slice(0,600)):[]});
+    records.set(key,{status:r.status,checkedAt:r.checkedAt,capacity:r.status==='unknown'?null:r.capacity,booked:r.status==='unknown'?null:r.booked,available:r.status==='unknown'?null:r.available,grossCents:r.status==='unknown'?null:r.grossCents,occupancy:r.status==='unknown'?null:100*r.booked/r.capacity,unmappedCapacity:integer(r.unmappedCapacity)&&r.unmappedCapacity<10000000?r.unmappedCapacity:0,reason:typeof r.reason==='string'?r.reason.slice(0,600):'',warnings:Array.isArray(r.warnings)?r.warnings.filter(w=>typeof w==='string').map(w=>w.slice(0,600)):[]});
   }
   return {movieId:raw.movieId,date:raw.date,mode:raw.mode,checkedAt:raw.checkedAt,startedAt:raw.startedAt,scope:String(raw.scope??''),coverage:raw.coverage??{},theaters,records,raw};
 }
@@ -32,7 +32,7 @@ export function makeRows(report){return report.theaters.flatMap(t=>t.shows.map(s
 export function summarize(rows){
   const known=rows.filter(x=>x.record&&x.record.status!=='unknown'),priced=known.filter(x=>x.record.grossCents!==null);
   const capacity=known.reduce((n,x)=>n+x.record.capacity,0),booked=known.reduce((n,x)=>n+x.record.booked,0);
-  return {theaters:new Set(rows.map(x=>x.theater.id)).size,shows:rows.length,known:known.length,unknown:rows.length-known.length,capacity,booked:known.length?booked:null,available:known.length?known.reduce((n,x)=>n+x.record.available,0):null,occupancy:capacity?booked/capacity*100:null,grossCents:priced.length?priced.reduce((n,x)=>n+x.record.grossCents,0):null,unpriced:known.length-priced.length,flagged:known.filter(x=>x.record.status!=='verified').length};
+  return {theaters:new Set(rows.map(x=>x.theater.id)).size,shows:rows.length,known:known.length,unknown:rows.length-known.length,capacity,booked:known.length?booked:null,available:known.length?known.reduce((n,x)=>n+x.record.available,0):null,occupancy:capacity?booked/capacity*100:null,grossCents:priced.length?priced.reduce((n,x)=>n+x.record.grossCents,0):null,unpriced:known.length-priced.length,flagged:known.filter(x=>x.record.status!=='verified').length,countAgreement:known.filter(x=>x.record.status==='count-agreement').length,unmappedCapacity:known.reduce((n,x)=>n+(x.record.unmappedCapacity??0),0)};
 }
 export function groupRows(rows,key){const map=new Map();for(const row of rows){const k=key(row);if(!map.has(k))map.set(k,[]);map.get(k).push(row);}return [...map].map(([name,rows])=>({name,rows,...summarize(rows)}));}
 export function toCSV(rows){

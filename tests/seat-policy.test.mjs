@@ -26,6 +26,43 @@ test('availability disagreement or incomplete capacity cannot contribute sales/g
 test('unknown identities across mixed-price areas do not invent a gross correction',()=>{
   const r=reconcileRecord({...base,priceCents:null});assert.equal(r.booked,223);assert.equal(r.grossCents,null);
 });
+test('explicit non-sale row and no R recovers zero booked/gross, without calling blocks available',()=>{
+  const r=reconcileRecord({...base,mappedTotal:135,reportedTotal:135,reportedAvailable:135,available:123,booked:0,blocked:12,priceCents:1700,grossCents:0});
+  assert.equal(r.status,'count-agreement');assert.equal(r.booked,0);assert.equal(r.grossCents,0);assert.equal(r.available,123);assert.equal(r.blocked,12);assert.equal(r.capacityStatus,'provider-estimate');
+});
+test('provider unavailable count matches R despite six missing map positions',()=>{
+  for(const [reserved,open,providerOpen]of [[2,84,90],[19,67,73]]){
+    const r=reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:providerOpen,available:open,booked:reserved,blocked:0,priceCents:1700,grossCents:reserved*1700});
+    assert.equal(r.status,'count-agreement');assert.equal(r.booked,reserved);assert.equal(r.capacity,92);assert.equal(r.available,open);assert.equal(r.unmappedCapacity,6);assert.equal(r.grossCents,reserved*1700);assert.equal(r.groups,null);
+  }
+});
+test('West Monroe and Fremont style non-sale positions do not become bookings',()=>{
+  const west=reconcileRecord({...base,mappedTotal:110,reportedTotal:118,reportedAvailable:118,available:109,booked:0,blocked:1,grossCents:0});
+  assert.equal(west.booked,0);assert.equal(west.available,109);assert.equal(west.blocked,1);assert.equal(west.unmappedCapacity,8);
+  const fremont=reconcileRecord({...base,mappedTotal:107,reportedTotal:106,reportedAvailable:106,available:105,booked:0,blocked:2,grossCents:0});
+  assert.equal(fremont.booked,0);assert.equal(fremont.blocked,1);assert.equal(fremont.excludedMapPositions,1);assert.equal(fremont.available,105);
+});
+test('a version 2 unknown record can recover from preserved raw evidence',()=>{
+  const old={...base,countingVersion:2,status:'unknown',reason:'counting-discrepancy',mappedTotal:86,reportedTotal:92,reportedAvailable:90,booked:null,capacity:null,blocked:null,available:84,occupancy:null,grossCents:null,priceCents:1700,mapReserved:2,mapBlocked:0,rawMap:{positions:86,available:84,reserved:2,explicitNonSale:0}};
+  const r=reconcileRecord(old);assert.equal(r.status,'count-agreement');assert.equal(r.booked,2);assert.equal(r.grossCents,3400);assert.equal(r.countingVersion,3);assert.equal(r.reason,undefined);
+  assert.equal(reconcileRecord({...old,priceCents:null}).grossCents,null);
+});
+test('new count agreement is not accepted as verified soldout-capacity history',()=>{
+  const r=reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:90,available:84,booked:2,blocked:0,grossCents:4330});
+  assert.equal(soldOutFallback({movieId:base.movieId,date:base.date,records:[r]},base),null);
+  assert.equal(mergeHistory(null,{movieId:base.movieId,date:base.date,records:[r]}).records.length,0);
+});
+test('mismatched reserved counts and map availability that exceeds provider capacity remain unknown',()=>{
+  assert.equal(reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:89,available:84,booked:2,blocked:0}).status,'unknown');
+  assert.equal(reconcileRecord({...base,mappedTotal:100,reportedTotal:90,reportedAvailable:80,available:90,booked:10,blocked:0}).status,'unknown');
+});
+test('count agreement preserves accounting across explicit non-sale and unmapped capacity combinations',()=>{
+  for(let open=0;open<6;open++)for(let reserved=0;reserved<6;reserved++)for(let blocked=0;blocked<4;blocked++)for(let extra=0;extra<8;extra++){
+    const mapped=open+reserved+blocked,capacity=open+reserved+extra;if(!mapped||!capacity)continue;
+    const r=reconcileRecord({...base,mappedTotal:mapped,reportedTotal:capacity,reportedAvailable:open+extra,available:open,booked:reserved,blocked,grossCents:reserved*2165});
+    assert.notEqual(r.status,'unknown');assert.equal(r.booked,reserved);assert.equal(r.grossCents,reserved*2165);assert.equal(r.capacity,r.available+r.booked+r.blocked+r.unmappedCapacity);
+  }
+});
 test('soldout history uses corrected provider capacity, not extra R positions',()=>{
   const history=mergeHistory(null,{movieId:base.movieId,date:base.date,records:[base]});
   const r=soldOutFallback(history,base);assert.equal(r.capacity,276);assert.equal(r.booked,276);assert.equal(r.grossCents,597540);

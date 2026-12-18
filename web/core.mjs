@@ -35,6 +35,14 @@ export function summarize(rows){
   return {theaters:new Set(rows.map(x=>x.theater.id)).size,shows:rows.length,known:known.length,unknown:rows.length-known.length,capacity,booked:known.length?booked:null,available:known.length?known.reduce((n,x)=>n+x.record.available,0):null,occupancy:capacity?booked/capacity*100:null,grossCents:priced.length?priced.reduce((n,x)=>n+x.record.grossCents,0):null,unpriced:known.length-priced.length,flagged:known.filter(x=>x.record.status!=='verified').length,countAgreement:known.filter(x=>x.record.status==='count-agreement').length,unmappedCapacity:known.reduce((n,x)=>n+(x.record.unmappedCapacity??0),0)};
 }
 export function groupRows(rows,key){const map=new Map();for(const row of rows){const k=key(row);if(!map.has(k))map.set(k,[]);map.get(k).push(row);}return [...map].map(([name,rows])=>({name,rows,...summarize(rows)}));}
+export function formatGroups(rows){return groupRows(rows,r=>r.show.format.trim()||'Unspecified').sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)||a.name.localeCompare(b.name));}
+export function warningGroups(rows){
+  const affected=rows.filter(({record:r})=>r&&r.status!=='verified'||r?.warnings?.length||r&&r.status!=='unknown'&&r.grossCents===null);
+  return groupRows(affected,r=>r.theater.id).map(group=>({
+    ...group,theater:group.rows[0].theater,
+    issues:group.rows.map(({show,record})=>({show,status:record?.status??'unknown',reason:record?.reason??'',warnings:record?.warnings??[],unpriced:record?.status!=='unknown'&&record?.grossCents===null,unmappedCapacity:record?.unmappedCapacity??0}))
+  })).sort((a,b)=>a.theater.state.localeCompare(b.theater.state)||a.theater.name.localeCompare(b.theater.name));
+}
 export function toCSV(rows){
   const cell=v=>'"'+(/^[=+\-@\r\t]/.test(String(v??''))?"'":'')+String(v??'').replaceAll('"','""')+'"';
   return [['State','City','Theatre','Chain','Showtime (theatre local)','Booked/held','Capacity','Available','Occupancy %','Estimated gross USD','Status','Checked at'],...rows.map(({theater:t,show:s,record:r})=>[t.state,t.city,t.name,t.chain,s.localDateTime,r?.booked,r?.capacity,r?.available,r?.capacity?(100*r.booked/r.capacity).toFixed(1):null,r?.grossCents===undefined||r.grossCents===null?null:(r.grossCents/100).toFixed(2),r?.status??'not-requested',r?.checkedAt])].map(r=>r.map(cell).join(',')).join('\r\n');

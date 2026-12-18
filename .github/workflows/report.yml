@@ -23,19 +23,19 @@ on:
         description: Optional pilot ZIPs, comma separated. Leave blank for nationwide coverage plan.
         type: string
       resume:
-        description: Resume an unfinished checkpoint (maximum age 6 hours). Completed reports start a fresh scan.
+        description: 'Usually CHECK: continue an unfinished scan under 6h old. UNCHECK only to restart it. Completed scans always start fresh.'
         type: boolean
         default: true
       include_next_day:
-        description: Optional extra next-date sweep. Usually unnecessary; returned after-midnight shows are always retained.
+        description: 'Usually UNCHECK: after-midnight shows returned on selected day are included. CHECK only to investigate missing late shows; doubles base queries.'
         type: boolean
         default: false
       recalculate_only:
-        description: Rebuild saved completed report with current counting rules. No Fandango requests.
+        description: 'Usually UNCHECK. CHECK only to reprocess an existing completed report without new source requests or fresh seat data.'
         type: boolean
         default: false
       confirm_access:
-        description: I have appropriate permission to collect and publish source data; I accept source and GitHub usage limits.
+        description: 'REQUIRED to scan or republish: I have permission to collect/publish source data and accept source/GitHub limits.'
         type: boolean
         default: false
 permissions:
@@ -64,6 +64,7 @@ jobs:
           SEARCH_ZIPS: ${{ inputs.search_zips }}
           SCAN_MODE: ${{ inputs.mode }}
           INCLUDE_NEXT_DAY: ${{ inputs.include_next_day }}
+          RECALCULATE_ONLY: ${{ inputs.recalculate_only }}
         run: node src/inputs.mjs
       - run: npm test
       - name: Confirm owner and source authorization

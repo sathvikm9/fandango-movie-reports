@@ -14,7 +14,7 @@ GitHub Pages deploys on changes to the site/build code on `main`, or via **Publi
 
 Download `viewer.html` from this repository and open it in a current Chrome or Edge browser. Drop a report ZIP (or `latest.json`) onto it, choose a file, paste a copied file, or paste the JSON text. No server, upload, account or internet connection is needed. Older browsers that cannot decompress ZIPs can import extracted JSON instead.
 
-The viewer provides report switching between imported files, search, state/chain filters, weighted totals, state/chain breakdowns, theatre details and every show. One **Download Report** button saves a white JPEG summary with date-only heading (e.g. `Jan 12th shows`), Central/IST source check times, summary cards, all state totals, top 20 grossing theatres, chain summary and totals. Current filters apply to the entire image; table pagination and UI sort do not limit or change the top-gross ranking. No movie title, premieres or day-one label is added. The Actions artifact still includes the full CSV separately.
+The viewer provides report switching between imported files, search, state/chain filters, weighted totals, state/chain/format breakdowns, theatre details and every show. Data Notes lists affected warning theatres, showtimes and reasons; each theatre opens its show detail. One **Download Report** button saves a white JPEG summary with date-only heading (e.g. `Jan 12th shows`), Central/IST source check times, summary cards, all state totals, top 20 grossing theatres, chain and format summaries and totals. Formats come from saved show labels, never theatre names. Current filters apply to the entire image; table pagination and UI sort do not limit or change the top-gross ranking. No movie title, premieres or day-one label is added. The Actions artifact still includes the full CSV separately.
 
 The viewer recalculates from records, not the saved summary. Files stay in tab memory; closing the tab clears them. Reimport to reopen a report. Unknown data and source discrepancies remain visible. ZIP-bundled HTML is never executed. Image encoding is local; no external fonts or rendering services are used.
 
@@ -27,10 +27,21 @@ Run `npm run build:viewer` to regenerate the single file from `web/`. `node tool
 3. Leave `movie_ids` and `dates` blank when using pairs. Alternatively, leave `movie_date_pairs` blank and supply `movie_ids` plus `dates` to scan every movie on every date, as before. Mixing formats is rejected rather than silently creating unwanted scans.
 4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
 5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
-6. Leave `resume` enabled and `include_next_day` disabled. Confirm authorized source access, then run.
+6. Use the checkbox guide below. For a normal fresh scan, leave `resume` checked, `include_next_day` and `recalculate_only` unchecked, and check `confirm_access` only if you have the required permission.
 7. Open each movie/date job and download its `movie-ID-DATE-MODE` artifact. Unzip and open `report.html`; `shows.csv` and `latest.json` are also provided.
 
 Explicit pairs run only the requested combinations. The same movie can appear in several pairs for several dates. Duplicate pairs are removed. The alternative ID/date lists remain a cross-product: two IDs and two dates create four jobs. Maximum in either format: four distinct movies, seven distinct dates, twelve actual combinations per dispatch. The plan job lists every exact movie/date before scanning. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
+
+### Checkbox Guide
+
+| Option | Normal setting | Check when | Uncheck when |
+| --- | --- | --- | --- |
+| `resume` | Checked | Continuing a paused or failed job with the same movie/date/mode/ZIP scope within six hours. Also safe on a completed report: that starts fresh. | You deliberately want to discard unfinished progress and restart. |
+| `include_next_day` | Unchecked | Investigating a specific missing late-night show not returned by the selected-day search. This doubles baseline listing queries; if changing an unfinished scan to this mode, also uncheck `resume`. | Normal scans, including shows after midnight returned on the selected cinema day. |
+| `recalculate_only` | Unchecked | Correcting an existing completed report with updated counting rules, with the identical movie/date/mode/ZIP scope. No source requests; `checkedAt` stays old. | You need new showtimes, seat maps or a new checked-at time. |
+| `confirm_access` | Unchecked until confirmed | You have appropriate permission to collect and publish the data and accept source/GitHub limits. Required even for recalculation. | You do not have that permission; the workflow should not run. |
+
+The checkboxes do not change which movie/date pairs are scanned, except `include_next_day` adds another source date per pair. `resume` never silently reuses a completed report.
 
 ## Large Scans And Resume
 
@@ -42,7 +53,9 @@ If only one combination is unfinished, submit only that ID/date when resuming: s
 
 2,000 shows are not an application cap. Duration depends on show count, discovery, pagination, source latency and retries. At least one second separates seat-request starts, so 2,000 maps alone need at least 33 minutes; discovery adds more. Such a combination may require multiple manual resumes. Free compute does not mean unlimited source access or instant results.
 
-Discovery defaults to the selected Fandango cinema day only: 1,308 initial ZIP queries rather than 2,616, before pagination and remembered theatre ZIPs. Returned next-calendar-day shows before 4 AM are still retained. Enable `include_next_day` only as an explicit additional sweep when investigating a suspected source omission, not routinely. Fandango grouping is source-controlled; this is not a guarantee that every theatre follows identical rules.
+Discovery defaults to the selected Fandango cinema day only: 1,308 initial ZIP queries rather than 2,616, before pagination and previously discovered theatre ZIPs for this movie/date/scope. This is the same 1,308-ZIP base market plan bundled with DADA; DADA's actual searches can be higher because it adds previously discovered theatre ZIPs from its own scans. A fresh movie in this repository has no such history. A larger ZIP count does not establish more complete theatre coverage without a verified Fandango search radius and theatre inventory. Returned next-calendar-day shows before 4 AM are still retained. Enable `include_next_day` only as an explicit additional sweep when investigating a suspected source omission, not routinely. Fandango grouping is source-controlled; this is not a guarantee that every theatre follows identical rules.
+
+The latest measured full run (Dec 23 movie 247784) issued 1,308 baseline listing queries and checked 444 maps: discovery took about 11 minutes and seat maps about 8 minutes. The configured start-to-start gaps are at least 500 ms for listing requests and 1 second for seat-map requests, or 18 minutes 18 seconds minimum for those counts before response latency. Faster calls or concurrent requests may trigger source restrictions; there is no supported safe rate increase to claim. For a faster *limited* check, use pilot ZIPs or `showtimes` mode and understand that neither is a full national seat report.
 
 Resuming an unfinished legacy two-day checkpoint with the new default removes pending next-date queries while preserving completed selected-date work and valid discovered listings. An already running job continues its original code; to adopt the new policy immediately, cancel it and dispatch the same inputs on `main` with `resume=true`. The most recent minute of unsaved work may repeat. Enabling the extended fallback on an unfinished cinema-day scan requires `resume=false`.
 
@@ -62,7 +75,7 @@ movies/<movieId>/<YYYY-MM-DD>/<nationwide-or-ZIP-scope>/<seats-or-showtimes>/
 source-pause.json
 ```
 
-Artifacts expire after seven days. The data branch retains the latest files and Git history; monitor repository size and plan retention before frequent high-volume use. Public repository code and report data are visible to everyone. This first version provides downloadable reports, not a new hosted website or public scan API.
+Artifacts expire after seven days. The data branch retains the latest files and Git history; monitor repository size and plan retention before frequent high-volume use. Public repository code and report data are visible to everyone. GitHub Pages hosts only the blank, browser-only report viewer; it does not host report data or expose a public scan API.
 
 ## What Counts Mean
 

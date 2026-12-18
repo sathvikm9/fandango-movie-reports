@@ -1,0 +1,79 @@
+# Fandango Movie Reports
+
+Owner-triggered USA showtime and seat-count reports for multiple Fandango movie IDs and dates. Independent of the DADA repository, website, schedules, credentials and manually approved seat exclusions.
+
+## Run From GitHub
+
+1. Open **Actions > Generate movie reports (manual only) > Run workflow**.
+2. Enter `movie_ids`, for example `247784,248046`. Use numeric IDs from Fandango movie-overview URLs, not IMDb/TMDB IDs or theatre IDs.
+3. Enter `dates`, for example `2026-12-23,2026-12-24`.
+4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
+5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
+6. Leave `resume` enabled. Confirm authorized source access, then run.
+7. Open each movie/date job and download its `movie-ID-DATE-MODE` artifact. Unzip and open `report.html`; `shows.csv` and `latest.json` are also provided.
+
+Inputs are a cross-product: two IDs and two dates create four jobs. Maximum: four movies, seven dates, twelve combinations per dispatch. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
+
+## Large Scans And Resume
+
+Each job runs for approximately forty minutes of scanning, with a fifty-five-minute Actions timeout allowing setup, publication and cleanup. Every query/map is checkpointed locally; progress is committed to the separate `data` branch at most once a minute and at normal exit. A hard runner interruption may require repeating the most recent minute of requests.
+
+When a job says **Paused safely**, dispatch the same movie ID, date, mode and ZIP scope with `resume=true`. Completed discovery requests/maps are skipped. Checkpoints older than six hours are restarted to avoid combining very old work with fresh data. Dispatching after a completed job starts a fresh scan; it does not return a cached result instead.
+
+If only one combination is unfinished, submit only that ID/date when resuming: submitting previously completed combinations starts new scans for them. Native GitHub concurrency is not a durable public request queue; avoid submitting multiple overlapping workflow runs. An owner may cancel a run, then resume it later.
+
+2,000 shows are not an application cap. Duration depends on show count, two-day discovery, pagination, source latency and retries. At least one second separates seat-request starts, so 2,000 maps alone need at least 33 minutes; discovery adds more. Such a combination may require multiple manual resumes. Free compute does not mean unlimited source access or instant results.
+
+The previous completed report is retained until a discovery sweep finishes. Partial progress is never presented as a complete nationwide result. Unknown individual seat maps remain explicitly unknown, rather than zero sold. All-failed seat batches do not replace a readable completed report.
+
+## Results And Storage
+
+Only this repository's `data` branch is written:
+
+```text
+movies/<movieId>/<YYYY-MM-DD>/<nationwide-or-ZIP-scope>/<seats-or-showtimes>/
+  checkpoint.json
+  latest.json
+  report.html
+  shows.csv
+source-pause.json
+```
+
+Artifacts expire after seven days. The data branch retains the latest files and Git history; monitor repository size and plan retention before frequent high-volume use. Public repository code and report data are visible to everyone. This first version provides downloadable reports, not a new hosted website or public scan API.
+
+## What Counts Mean
+
+- Booked means source reserved/held seat-map positions, not confirmed paid sales.
+- Wheelchair and companion positions are included in total capacity and occupancy; `O`/`X` non-sale positions do not contribute to booked count or gross.
+- Only explicit non-sale records explaining the provider capacity difference permit reconciliation. Other discrepancies are labeled map-derived. Missing provider counters do not erase otherwise valid seat records, but are flagged.
+- Gross uses a seating area's unambiguous listed adult/base ticket price. Fees, taxes, refunds, discounts and actual amounts paid are unavailable. Ambiguous prices remain unknown. Gross totals may cover only priced maps.
+- Money display uses the requested 40-cent rounding threshold; CSV/JSON preserve cents.
+- A sold-out estimate needs current `PerformanceSoldOut` confirmation plus previously verified capacity for the exact movie/date/theatre/hash/time. A newly encountered sold-out show without history remains unknown. Generic failures never imply sold out.
+- DADA-specific front-row exclusions and manual gross entries are NOT imported. Movie-specific corrections require audited, exact-identity rules, never global heuristics.
+- The target date includes next-day performances before 4 AM in each theatre's local time. Both calendar dates are queried. Full ZIP-plan completion is not proof of exhaustive USA theatre coverage.
+
+## Source And Hosting Restrictions
+
+Use only with appropriate permission. Fandango's published terms restrict automated extraction and aggregation; accessible endpoints do not grant reuse permission. GitHub also restricts Actions use as a public serverless backend. This is an owner-controlled publication tool, not an unrestricted visitor-triggered service. A confirmation checkbox does not create permission or guarantee compliance.
+
+HTTP 403/429 immediately stops new requests, saves progress and applies a repository-wide one-hour source cooldown. Further matrix jobs do not access the source during cooldown. No proxy rotation, CAPTCHA bypass, credential harvesting or rate-limit evasion is implemented. Cancellation bypasses final cleanup, but the last remotely saved checkpoint remains usable.
+
+Standard Linux runners for public repositories currently have no metered Actions minute charge; GitHub usage policies, queueing and artifact/storage limits still apply. Do not enable larger paid runners. No extra service or payment method is required by this code.
+
+## Development
+
+Node 22 or newer; no third-party runtime dependencies.
+
+```sh
+npm test
+MOVIE_IDS=247784 SHOW_DATES=2026-12-23 SEARCH_ZIPS=75270 \
+SCAN_MODE=showtimes CONFIRM_ACCESS=true npm run scan
+```
+
+Local execution writes only ignored `state-data/` and `output/`. Remote publication requires `PUBLISH_DATA=true` and the dedicated data checkout used by Actions. Never set this workflow up inside the DADA repository.
+
+Read `ENDPOINTS.md` and `AGENTS.md` before modifying parsers or scan behavior. Tests are offline; live scans run only through explicit owner dispatch.
+
+## Postal Attribution
+
+The bundled plan was derived from 40,977 GeoNames postal centroids, with search centres within approximately forty miles of source centroids, plus core markets. It is a search strategy, not a theatre census or a guaranteed Fandango search radius. See `data/coverage.json` for provenance and aliases. Postal source: [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

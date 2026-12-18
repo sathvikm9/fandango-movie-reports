@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "method": "geographic-zip-sweep",
+  "marketCount": 1308,
+  "coreMarkets": 175,
+  "stateCount": 51,
+  "postalCentroids": 40977,
+  "centroidSpacingMiles": 40,
+  "maxCentroidDistanceMiles": 39.987,
+  "excludedSearchZips": [
+    "85117",
+    "85123",
+    "87654"
+  ],
+  "searchZipAliases": {
+    "85117": "85217",
+    "85118": "85218",
+    "85122": "85222",
+    "85123": "85223"
+  },
+  "exhaustive": false,
+  "source": "https://download.geonames.org/export/zip/US.zip",
+  "sourceSha256": "7e361d9b0bf25d32d5cd591460f12d98151b6a0563f4f578eb96696b1e6f16b6",
+  "license": "CC BY 4.0",
+  "attribution": "GeoNames",
+  "attributionUrl": "https://www.geonames.org/",
+  "limitation": "ZIP centroids are geographic estimates, not a theatre census. Fandango applies its own nearby-search limits and may omit venues or listings. Completing every configured search does not prove exhaustive US coverage."
+}

@@ -1,0 +1,112 @@
+name: Generate movie reports (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      movie_ids:
+        description: Numeric Fandango IDs, comma separated (e.g. 247784,248046). Maximum 4.
+        type: string
+        required: true
+      dates:
+        description: YYYY-MM-DD dates, comma separated. IDs x dates; maximum 12 combinations.
+        type: string
+        required: true
+      mode:
+        description: Showtimes only, or showtimes plus seats and estimated gross
+        type: choice
+        options: [showtimes, seats]
+        default: seats
+      search_zips:
+        description: Optional pilot ZIPs, comma separated. Leave blank for nationwide coverage plan.
+        type: string
+      resume:
+        description: Resume an unfinished checkpoint (maximum age 6 hours). Completed reports start a fresh scan.
+        type: boolean
+        default: true
+      confirm_access:
+        description: I have appropriate permission to collect and publish source data; I accept source and GitHub usage limits.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: manual-movie-reports
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      matrix: ${{ steps.inputs.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Validate inputs without accessing the source
+        id: inputs
+        env:
+          MOVIE_IDS: ${{ inputs.movie_ids }}
+          SHOW_DATES: ${{ inputs.dates }}
+          SEARCH_ZIPS: ${{ inputs.search_zips }}
+          SCAN_MODE: ${{ inputs.mode }}
+        run: node src/inputs.mjs
+      - run: npm test
+      - name: Confirm owner and source authorization
+        env:
+          CONFIRMED: ${{ inputs.confirm_access }}
+          ACTOR: ${{ github.actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          test "$CONFIRMED" = true || { echo 'Source authorization must be confirmed'; exit 1; }
+          test "$ACTOR" = "$OWNER" || { echo 'Only the repository owner may start source scans'; exit 1; }
+      - name: Initialize isolated data branch if necessary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git ls-remote --exit-code --heads origin data; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com checkout --orphan data
+            git rm -rf .
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit --allow-empty -m 'Initialize independent movie report storage'
+            git push origin HEAD:data
+          fi
+  scan:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: Movie ${{ matrix.movieId }} / ${{ matrix.date }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: data
+          path: state-data
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Discover, checkpoint, count seats and publish reports
+        env:
+          MOVIE_IDS: ${{ matrix.movieId }}
+          SHOW_DATES: ${{ matrix.date }}
+          SEARCH_ZIPS: ${{ inputs.search_zips }}
+          SCAN_MODE: ${{ inputs.mode }}
+          RESUME: ${{ inputs.resume }}
+          CONFIRM_ACCESS: ${{ inputs.confirm_access }}
+          STATE_DIR: state-data
+          OUTPUT_DIR: output
+          PUBLISH_DATA: 'true'
+        run: npm run scan
+      - name: Downloadable result or failure explanation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movie-${{ matrix.movieId }}-${{ matrix.date }}-${{ inputs.mode }}
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7

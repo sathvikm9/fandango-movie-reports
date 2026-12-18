@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
+import {parseListings,mergeTheaters,chain} from '../src/listings.mjs';
+import {countSeats,soldOutFallback} from '../src/seats.mjs';
+import {newCheckpoint,scan} from '../src/engine.mjs';
+import {sourceClient,Restricted} from '../src/source.mjs';
+import {reports,totals,money} from '../src/report.mjs';
+const movieId='123456',date='2026-12-23';
+const url=(hash='v2-one',mid=movieId)=>`https://tickets.fandango.com/transaction/ticketing/mobile/jump.aspx?mid=${mid}&tid=abcde&showtimehashcode=${hash}`;
+function listing(shows=[{id:'one',type:'available',dateLocal:date+'T17:00:00-06:00',ticketingJumpPageURL:url()}]){return {theaterShowtimes:{paginated:{totalPages:1},theaters:[{id:'abcde',name:'AMC Example',city:'Dallas',state:'TX',isTicketing:true,variants:[{amenityGroups:[{movieID:movieId,showtimes:shows}]}]}]}};}
+const seat=(column,status='A',type='standard')=>({row:1,column,status,type,areaId:'1'});
+const raw=(seats=[seat(1,'R'),seat(2),seat(3,'O')])=>({tmsId:'ABCDE',totalSeatCount:seats.length,totalAvailableSeatCount:seats.filter(s=>['A','H'].includes(s.status)).length,seats,areas:[{id:'1',ticketInfo:[{desc:'Adult',price:'21.65',fee:'3.00',admissionsPerTicket:1},{desc:'Child',price:'17.00',admissionsPerTicket:1}]}]});
+test('cross product inputs deduplicate and reject unsafe IDs/date/size',()=>{
+  assert.equal(parseInputs({MOVIE_IDS:'123456,654321,123456',SHOW_DATES:'2026-12-23 2026-12-24'}).include.length,4);
+  for(const value of ['../../data','1; echo hi','https://example.com','0'])assert.throws(()=>parseInputs({MOVIE_IDS:value,SHOW_DATES:date}));
+  assert.throws(()=>calendarDate('2026-02-30'));assert.throws(()=>calendarDate('26-12-23'));
+  assert.throws(()=>parseInputs({MOVIE_IDS:'1,2,3,4',SHOW_DATES:'2026-12-23,2026-12-24,2026-12-25,2026-12-26'}));
+  assert.notEqual(scopeKey(['75270']),scopeKey([]));assert.equal(scopeKey(['10001','75270']),scopeKey(['75270','10001']));
+});
+test('theatre local business date includes before 4 AM and excludes other days',()=>{
+  assert.equal(businessDate('2026-12-24T03:59:00-08:00',date),true);
+  assert.equal(businessDate('2026-12-24T04:00:00-08:00',date),false);
+  assert.equal(businessDate('2026-12-22T23:59:00-08:00',date),false);
+});
+test('listing parser isolates movies, retains soldout/disabled and deduplicates only by hash',()=>{
+  const shows=['available','soldout','disabled'].map((type,i)=>({id:String(i),type,dateLocal:date+'T17:00:00-06:00',ticketingJumpPageURL:url('v2-'+i)}));
+  shows.push({...shows[0],ticketingJumpPageURL:url('v2-other','999')});
+  const parsed=parseListings(listing(shows),movieId,date).theaters;
+  assert.equal(parsed[0].shows.length,3);assert.equal(parsed[0].shows[1].bookingStatus,'soldout');
+  assert.equal(mergeTheaters([...parsed,...parsed])[0].shows.length,3);
+  assert.equal(parseListings(listing(), '999',date).theaters.length,0);
+  assert.equal(chain('', 'Unknown Cinemas'),'Independent/Others');
+  assert.throws(()=>parseListings({},movieId,date));assert.deepEqual(parseListings({hasShowtimes:false},movieId,date).theaters,[]);
+});
+test('seat pricing uses adult base price and never counts explicit blocked positions as booked',()=>{
+  const s=countSeats(raw(),'abcde');assert.equal(s.status,'verified');assert.equal(s.booked,1);assert.equal(s.blocked,1);assert.equal(s.grossCents,2165);assert.equal(s.capacity,3);
+  assert.throws(()=>countSeats(raw(),'other'));assert.throws(()=>countSeats(raw([seat(1),seat(1)]),'abcde'));
+  assert.throws(()=>countSeats(raw([seat(1,'UNKNOWN')]),'abcde'));
+});
+test('missing provider totals are map-derived, not fabricated verified totals',()=>{
+  const b=raw();delete b.totalSeatCount;delete b.totalAvailableSeatCount;
+  const s=countSeats(b,'abcde');assert.equal(s.status,'map-derived');assert.equal(s.booked,1);assert.match(s.warnings[0],/missing/);
+  b.totalSeatCount=2;b.totalAvailableSeatCount=1;
+  const reconciled=countSeats(b,'abcde');assert.equal(reconciled.capacity,2);assert.equal(reconciled.status,'verified');
+});
+test('ambiguous prices remain unknown, wheelchair/companion counts included',()=>{
+  const b=raw([seat(1,'R','wheelchair'),seat(2,'R','companion')]);
+  b.areas[0].ticketInfo.push({desc:'Regular',price:'30.00',admissionsPerTicket:1});
+  const s=countSeats(b,'abcde');assert.equal(s.booked,2);assert.equal(s.grossCents,null);assert.equal(s.groups.wheelchair.booked,1);
+});
+test('soldout recovery is exact-movie/date/hash/time only and persists prior capacity',()=>{
+  const identity={movieId,date,theaterId:'abcde',hash:'v2-one',localDateTime:date+'T17:00:00-06:00'};
+  const previous={movieId,date,records:[{...identity,...countSeats(raw(),'abcde'),checkedAt:'2026-12-18T00:00:00Z'}]};
+  const estimate=soldOutFallback(previous,identity);assert.equal(estimate.booked,2);assert.equal(estimate.grossCents,4330);
+  assert.equal(soldOutFallback(previous,{...identity,movieId:'999'}),null);assert.equal(soldOutFallback(previous,{...identity,date:'2026-12-24'}),null);
+  assert.equal(soldOutFallback(previous,{...identity,hash:'v2-two'}),null);
+  assert.equal(soldOutFallback({...previous,records:[{...identity,...estimate}]},identity).booked,2);
+});
+test('source client stops on restriction and rejects arbitrary destinations',async()=>{
+  let calls=0;const get=sourceClient({now:()=>0,pause:async()=>{},fetchImpl:async()=>{calls++;return {status:429};}});
+  await assert.rejects(get('https://www.fandango.com/napi/test'),Restricted);
+  await assert.rejects(get('https://www.fandango.com/napi/test'),Restricted);assert.equal(calls,1);
+  await assert.rejects(get('https://evil.test/napi/test'),/Unapproved/);
+});
+test('engine resume skips finished queries, requests both calendar dates and retries failed maps once',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let tick=0;const calls=[];
+  const get=async url=>{calls.push(url);return {body:url.includes('seatMap')?raw():listing()};};
+  const first=await scan(c,{get,save:async()=>{tick+=100;},now:()=>tick,budgetMs:25050});
+  assert.equal(first.complete,false);assert.equal(c.cursor,1);
+  const second=await scan(c,{get,save:async()=>{},now:()=>tick,budgetMs:100000});
+  assert.equal(second.complete,true);assert.equal(second.data.records.length,1);
+  assert.equal(calls.filter(u=>u.includes('theaterShowtime')).length,2);
+  assert.equal(second.data.records[0].movieId,movieId);
+});
+test('failed discovery cannot publish an incomplete sweep as a completed report',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'showtimes',scope:'pilot'});
+  await assert.rejects(scan(c,{get:async()=>({error:'HTTP 500'}),save:async()=>{}}),/discovery requests failed/);
+  assert.equal(c.discoveryRetried,true);assert.equal(c.stage,'discovery');
+});
+test('failed maps get one bounded second pass and source errors never fabricate soldout',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let count=0;
+  const result=await scan(c,{save:async()=>{},get:async url=>url.includes('seatMap')?(++count===1?{error:'HTTP 500'}:{body:raw()}):{body:listing()}});
+  assert.equal(count,2);assert.equal(result.data.records[0].status,'verified');
+});
+test('reports escape source text, neutralize CSV formulas, and exclude unknowns from totals',()=>{
+  const d={movieId,date,scope:'pilot',mode:'seats',checkedAt:'2026-12-18T01:00:00Z',theaters:[{id:'abcde',name:'<script>alert(1)</script>',state:'TX',city:'=SUM(1)',chain:'AMC',shows:[{id:'one',localDateTime:date+'T17:00:00-06:00',bookingUrl:url()}]}],records:[{theaterId:'abcde',showId:'one',status:'unknown'}]};
+  const r=reports(d);assert.equal(r.summary.booked,null);assert.equal(r.summary.grossCents,null);assert.equal(r.summary.unknownMaps,1);
+  assert.ok(r.html.includes('&lt;script&gt;'));assert.ok(r.csv.includes("'=SUM(1)"));assert.ok(!r.html.includes('<script>alert(1)</script>'));
+  assert.equal(money(100039),'$1,000');assert.equal(money(100040),'$1,001');
+  assert.equal(totals({...d,mode:'showtimes',records:[]}).unknownMaps,null);
+});

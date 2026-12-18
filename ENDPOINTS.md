@@ -1,0 +1,72 @@
+# Source Adapter Notes
+
+These are observed website endpoints, not a documented or supported partner API. Source schemas/access can change. No API key is used; do not add stolen credentials or bypass access restrictions. Obtain permission before collecting or republishing data.
+
+## Showtime Discovery
+
+```http
+GET https://www.fandango.com/napi/theaterShowtimeGroupings/<movieId>/<YYYY-MM-DD>?isdesktop=true&zip=<5-digit-ZIP>&isDesktopMOP=true&partnerRestrictedTicketing=
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+Referer: https://www.fandango.com/
+```
+
+For later pages append `page=2`, etc. Observe `theaterShowtimes.paginated.totalPages`. Never accept an unbounded page count. Query the selected day and following day; keep the selected local day and next-day local showtimes earlier than 04:00.
+
+Relevant response structure (illustrative, not a full captured response):
+
+```json
+{
+  "theaterShowtimes": {
+    "paginated": {"totalPages": 1},
+    "theaters": [{
+      "id": "abcde", "name": "Example Cinema", "city": "Dallas", "state": "TX", "isTicketing": true,
+      "variants": [{"filmFormatHeader": "Standard", "amenityGroups": [{
+        "movieID": "123456",
+        "showtimes": [{
+          "type": "available", "dateLocal": "2026-12-23T17:00:00-06:00",
+          "ticketingJumpPageURL": "https://tickets.fandango.com/transaction/ticketing/mobile/jump.aspx?mid=123456&tid=abcde&showtimehashcode=v2-example"
+        }]
+      }]}]
+    }]
+  }
+}
+```
+
+Validate the movie ID both in the amenity group and booking URL; validate theatre ID and HTTPS host. Keep explicit available/soldout/disabled non-expired performances. The same clock time can represent different auditoriums: deduplicate only by exact source hash within the theatre, not by time.
+
+## Seat Preview
+
+Extract `showtimehashcode` from the validated booking URL. It is an opaque identity, not a string to decode:
+
+```http
+GET https://www.fandango.com/napi/seatMap/<URL-encoded-v2-hash>
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+Referer: https://www.fandango.com/
+```
+
+Typical fields: `tmsId`, `totalSeatCount`, `totalAvailableSeatCount`, `seats[]`, `areas[]`. The embedded SVG is artwork, not the counting source. This code never saves or decodes SVG to invent seats.
+
+```json
+{
+  "tmsId": "ABCDE", "totalSeatCount": 2, "totalAvailableSeatCount": 1,
+  "seats": [
+    {"row": 1, "column": 1, "type": "standard", "status": "A", "areaId": "1"},
+    {"row": 1, "column": 2, "type": "standard", "status": "R", "areaId": "1"}
+  ],
+  "areas": [{"id": "1", "ticketInfo": [
+    {"desc": "Adult", "price": "20.00", "fee": "3.00", "admissionsPerTicket": 1}
+  ]}]
+}
+```
+
+Observed statuses: `A`/`H` available, `R` reserved/held, `O`/`X` non-sale. Unknown statuses or duplicate physical row/column positions fail validation. Match seats to areas by area ID/code, then use an unambiguous adult/base price. Do not multiply an unknown rate or count by zero to disguise missing data.
+
+Non-2xx bodies may be error arrays. `PerformanceSoldOut` permits exact-history fallback; `GeneralAdmissionShowtimeError` means no assigned seat map is available from this adapter; `GeometryNotFound` means missing map geometry. HTTP 403/429 stops the source client. HTTP 408/500/502/503/504 or network errors have one bounded immediate retry; unknown maps have one later retry pass. Generic errors are not sold-out evidence.
+
+## Output Contract
+
+`latest.json` is scoped to one movie/date/mode/ZIP scope. Its coverage reports whether the configured sweep completed, not that all US theatres exist in the feed. Each seat record carries its own `checkedAt`, because a large or resumed batch spans a time window. `checkedAt` at report level is completion time, not proof that every seat was fetched at that exact instant.
+
+Only `verified` exact maps support future sold-out estimates. `map-derived` counts are included with visible warnings. `unknown` maps never contribute invented capacity, booked counts, occupancy or gross. An explicit sold-out show may remain unknown until an earlier readable map established capacity.

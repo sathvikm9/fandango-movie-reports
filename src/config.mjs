@@ -12,7 +12,8 @@ export function parseInputs(env){
   if(movies.length*dates.length>12)throw Error('At most 12 movie/date combinations per dispatch');
   if(zips.length>50||zips.some(z=>!/^\d{5}$/.test(z)))throw Error('Pilot ZIPs must be five digits, at most 50');
   if(!['showtimes','seats'].includes(env.SCAN_MODE??'seats'))throw Error('Invalid scan mode');
-  return {include:movies.flatMap(movieId=>dates.map(date=>({movieId,date}))),zips,mode:env.SCAN_MODE??'seats'};
+  if(env.INCLUDE_NEXT_DAY!==undefined&&!['true','false'].includes(env.INCLUDE_NEXT_DAY))throw Error('Invalid next-day fallback flag');
+  return {include:movies.flatMap(movieId=>dates.map(date=>({movieId,date}))),zips,mode:env.SCAN_MODE??'seats',includeNextDay:env.INCLUDE_NEXT_DAY==='true'};
 }
 export function businessDate(time,date){
   if(typeof time!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d)?(?:Z|[+-]\d\d:\d\d)$/.test(time)||!Number.isFinite(Date.parse(time)))return false;

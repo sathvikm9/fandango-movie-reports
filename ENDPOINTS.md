@@ -11,7 +11,7 @@ X-Requested-With: XMLHttpRequest
 Referer: https://www.fandango.com/
 ```
 
-For later pages append `page=2`, etc. Observe `theaterShowtimes.paginated.totalPages`. Never accept an unbounded page count. Query the selected day and following day; keep the selected local day and next-day local showtimes earlier than 04:00.
+For later pages append `page=2`, etc. Observe `theaterShowtimes.paginated.totalPages`. Never accept an unbounded page count. Query the selected source cinema day by default; retain returned next-calendar-day local showtimes earlier than 04:00. A separate following-date sweep requires explicit `include_next_day=true` and is not normally needed. In the tested Dallas DADA response, the Dec 23 endpoint already included Dec 24 02:00 and 02:50; the Dec 24 endpoint added no relevant shows. This sample is not proof of identical grouping for every source listing.
 
 Relevant response structure (illustrative, not a full captured response):
 

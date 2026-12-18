@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
 import {parseListings,mergeTheaters,chain} from '../src/listings.mjs';
 import {countSeats,soldOutFallback,mergeHistory} from '../src/seats.mjs';
-import {newCheckpoint,scan,resumeFailedDiscovery} from '../src/engine.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy} from '../src/engine.mjs';
 import {sourceClient,Restricted} from '../src/source.mjs';
 import {reports,totals,money} from '../src/report.mjs';
 const movieId='123456',date='2026-12-23';
@@ -64,7 +64,7 @@ test('source client stops on restriction and rejects arbitrary destinations',asy
   await assert.rejects(get('https://evil.test/napi/test'),/Unapproved/);
 });
 test('engine resume skips finished queries, requests both calendar dates and retries failed maps once',async()=>{
-  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let tick=0;const calls=[];
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot',includeNextDay:true});let tick=0;const calls=[];
   const get=async url=>{calls.push(url);return {body:url.includes('seatMap')?raw():listing()};};
   const first=await scan(c,{get,save:async()=>{tick+=100;},now:()=>tick,budgetMs:25050});
   assert.equal(first.complete,false);assert.equal(c.cursor,1);
@@ -83,7 +83,22 @@ test('a new manual resume retries only failed discovery tasks instead of staying
   await assert.rejects(scan(c,{get:async()=>({error:'HTTP 500'}),save:async()=>{}}));
   const before=c.cursor;resumeFailedDiscovery(c);
   const out=await scan(c,{get:async()=>({body:listing()}),save:async()=>{}});
-  assert.equal(out.complete,true);assert.equal(c.cursor,before+2);
+  assert.equal(out.complete,true);assert.equal(c.cursor,before+1);
+});
+test('default makes one cinema-day query and retains returned next-day 2:30 AM shows',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'showtimes',scope:'pilot'});const urls=[];
+  const out=await scan(c,{save:async()=>{},get:async u=>{urls.push(u);return {body:listing([{id:'overnight',type:'available',dateLocal:'2026-12-24T02:30:00-06:00',ticketingJumpPageURL:url()}])};}});
+  assert.equal(urls.length,1);assert.ok(urls[0].includes('/2026-12-23?'));
+  assert.equal(out.data.theaters[0].shows[0].localDateTime,'2026-12-24T02:30:00-06:00');
+  assert.equal(out.data.coverage.queryPolicy,'cinema-day');
+});
+test('legacy extended checkpoint migration keeps selected-day progress without fetching next date again',()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270','10001'],mode:'seats',scope:'pilot',includeNextDay:true});
+  delete c.queryPolicy;c.cursor=3;c.discoveryErrors=[{zip:'75270',day:'2026-12-24',page:1}];
+  setQueryPolicy(c,false);
+  assert.equal(c.cursor,2);assert.equal(c.queue.length,2);assert.equal(c.earlierExtraDateQueries,1);
+  assert.equal(c.discoveryErrors.length,0);assert.ok(c.queue.every(q=>q.day===date));
+  assert.throws(()=>setQueryPolicy(c,true),/resume=false/);
 });
 test('verified history survives intervening unknown maps, without cross-movie leakage',()=>{
   const identity={movieId,date,theaterId:'abcde',hash:'v2-one',localDateTime:date+'T17:00:00-06:00',checkedAt:'2026-12-18T00:00:00Z'};

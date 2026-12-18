@@ -7,6 +7,7 @@
 - Default to offline tests. Do not run nationwide source scans just to test a code edit. Use mocks, then an explicitly requested small ZIP pilot.
 - `src/config.mjs`: validation and business dates. `src/listings.mjs`: source listing parser and merge identity. `src/seats.mjs`: map counting/pricing/history. `src/source.mjs`: paced read-only source adapter. `src/engine.mjs`: checkpointable discovery/seats/retry state machine. `src/run.mjs`: filesystem/publication and cooldown. `src/report.mjs`: escaped HTML and CSV.
 - Preserve explicit soldout/disabled performances and next-day-before-4-AM listings. Never merge auditoriums by clock time.
+- Query only the selected source cinema day by default. Do not restore an unconditional next-date sweep: it doubles initial requests unnecessarily for observed cinema-day groupings. Keep the extended sweep opt-in, and preserve selected-day progress when migrating old checkpoints.
 - Use numeric provider counters only after validation. If map records are valid but provider counters are missing, label the result map-derived. Never silently overwrite a source discrepancy.
 - No DADA-specific overrides, row exclusions or manual gross values belong in this generic scanner. Any future exception must be separately audited and exact-show scoped.
 - No holds, purchases, account sessions or checkout POST requests. No proxies, CAPTCHA bypass or source restriction evasion. HTTP 403/429 stops work and persists the cooldown.

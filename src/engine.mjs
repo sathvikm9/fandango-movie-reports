@@ -1,9 +1,21 @@
-import {nextDate,businessDate} from './config.mjs';
+import {nextDate} from './config.mjs';
 import {parseListings,mergeTheaters} from './listings.mjs';
 import {countSeats,soldOutFallback} from './seats.mjs';
 import {Restricted} from './source.mjs';
-export function newCheckpoint({movieId,date,zips,mode,scope}){
-  return {version:1,movieId,date,mode,scope,createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>[date,nextDate(date)].map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],discoveryRetried:false};
+export function newCheckpoint({movieId,date,zips,mode,scope,includeNextDay=false}){
+  return {version:1,movieId,date,mode,scope,queryPolicy:includeNextDay?'extended':'cinema-day',createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>(includeNextDay?[date,nextDate(date)]:[date]).map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],discoveryRetried:false};
+}
+export function setQueryPolicy(c,includeNextDay=false){
+  const requested=includeNextDay?'extended':'cinema-day',previous=c.queryPolicy??'extended';
+  if(previous===requested){c.queryPolicy=requested;return c;}
+  if(includeNextDay)throw Error('Changing an unfinished cinema-day scan to extended requires resume=false');
+  // Retain completed selected-day work when resuming legacy two-day checkpoints.
+  c.earlierExtraDateQueries=(c.earlierExtraDateQueries??0)+c.queue.slice(0,c.cursor).filter(q=>q.day!==c.date).length;
+  c.cursor=c.queue.slice(0,c.cursor).filter(q=>q.day===c.date).length;
+  c.queue=c.queue.filter(q=>q.day===c.date);
+  c.discoveryErrors=c.discoveryErrors.filter(q=>q.day===c.date);
+  c.queryPolicy=requested;
+  return c;
 }
 export function resumeFailedDiscovery(c){
   if(c.stage==='discovery'&&c.cursor===c.queue.length&&c.discoveryErrors.length){
@@ -68,6 +80,6 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,budgetMs=4
     }
     c.stage='complete';await checkpointSave();
     const checkedAt=new Date(now()).toISOString();
-    return {complete:true,data:{version:1,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
+    return {complete:true,data:{version:1,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
   }catch(error){c.lastError=error.message;await checkpointSave();throw error;}
 }

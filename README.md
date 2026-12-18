@@ -9,7 +9,7 @@ Owner-triggered USA showtime and seat-count reports for multiple Fandango movie 
 3. Enter `dates`, for example `2026-12-23,2026-12-24`.
 4. Select `seats` for discovery + seat maps + estimated gross, or `showtimes` for discovery only.
 5. For a quick pilot, enter `75270` under `search_zips`. Leave it blank for the bundled nationwide ZIP plan. Pilot and nationwide data are kept separately.
-6. Leave `resume` enabled. Confirm authorized source access, then run.
+6. Leave `resume` enabled and `include_next_day` disabled. Confirm authorized source access, then run.
 7. Open each movie/date job and download its `movie-ID-DATE-MODE` artifact. Unzip and open `report.html`; `shows.csv` and `latest.json` are also provided.
 
 Inputs are a cross-product: two IDs and two dates create four jobs. Maximum: four movies, seven dates, twelve combinations per dispatch. Jobs run sequentially, not in an uncontrolled burst. There are no cron schedules, emails, account logins, seat selections or ticket holds.
@@ -22,7 +22,11 @@ When a job says **Paused safely**, dispatch the same movie ID, date, mode and ZI
 
 If only one combination is unfinished, submit only that ID/date when resuming: submitting previously completed combinations starts new scans for them. Native GitHub concurrency is not a durable public request queue; avoid submitting multiple overlapping workflow runs. An owner may cancel a run, then resume it later.
 
-2,000 shows are not an application cap. Duration depends on show count, two-day discovery, pagination, source latency and retries. At least one second separates seat-request starts, so 2,000 maps alone need at least 33 minutes; discovery adds more. Such a combination may require multiple manual resumes. Free compute does not mean unlimited source access or instant results.
+2,000 shows are not an application cap. Duration depends on show count, discovery, pagination, source latency and retries. At least one second separates seat-request starts, so 2,000 maps alone need at least 33 minutes; discovery adds more. Such a combination may require multiple manual resumes. Free compute does not mean unlimited source access or instant results.
+
+Discovery defaults to the selected Fandango cinema day only: 1,308 initial ZIP queries rather than 2,616, before pagination and remembered theatre ZIPs. Returned next-calendar-day shows before 4 AM are still retained. Enable `include_next_day` only as an explicit additional sweep when investigating a suspected source omission, not routinely. Fandango grouping is source-controlled; this is not a guarantee that every theatre follows identical rules.
+
+Resuming an unfinished legacy two-day checkpoint with the new default removes pending next-date queries while preserving completed selected-date work and valid discovered listings. An already running job continues its original code; to adopt the new policy immediately, cancel it and dispatch the same inputs on `main` with `resume=true`. The most recent minute of unsaved work may repeat. Enabling the extended fallback on an unfinished cinema-day scan requires `resume=false`.
 
 The previous completed report is retained until a discovery sweep finishes. Partial progress is never presented as a complete nationwide result. Unknown individual seat maps remain explicitly unknown, rather than zero sold. All-failed seat batches do not replace a readable completed report.
 
@@ -51,7 +55,7 @@ Artifacts expire after seven days. The data branch retains the latest files and 
 - Money display uses the requested 40-cent rounding threshold; CSV/JSON preserve cents.
 - A sold-out estimate needs current `PerformanceSoldOut` confirmation plus previously verified capacity for the exact movie/date/theatre/hash/time. A newly encountered sold-out show without history remains unknown. Generic failures never imply sold out.
 - DADA-specific front-row exclusions and manual gross entries are NOT imported. Movie-specific corrections require audited, exact-identity rules, never global heuristics.
-- The target date includes next-day performances before 4 AM in each theatre's local time. Both calendar dates are queried. Full ZIP-plan completion is not proof of exhaustive USA theatre coverage.
+- The target date includes returned next-day performances before 4 AM in each theatre's local time. Only the selected source cinema day is queried by default; a separate following-date sweep is optional. Full ZIP-plan completion is not proof of exhaustive USA theatre coverage.
 
 ## Source And Hosting Restrictions
 

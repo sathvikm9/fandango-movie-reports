@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
 import {parseListings,mergeTheaters,chain} from '../src/listings.mjs';
-import {countSeats,soldOutFallback} from '../src/seats.mjs';
-import {newCheckpoint,scan} from '../src/engine.mjs';
+import {countSeats,soldOutFallback,mergeHistory} from '../src/seats.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery} from '../src/engine.mjs';
 import {sourceClient,Restricted} from '../src/source.mjs';
 import {reports,totals,money} from '../src/report.mjs';
 const movieId='123456',date='2026-12-23';
@@ -78,10 +78,34 @@ test('failed discovery cannot publish an incomplete sweep as a completed report'
   await assert.rejects(scan(c,{get:async()=>({error:'HTTP 500'}),save:async()=>{}}),/discovery requests failed/);
   assert.equal(c.discoveryRetried,true);assert.equal(c.stage,'discovery');
 });
+test('a new manual resume retries only failed discovery tasks instead of staying stuck',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'showtimes',scope:'pilot'});
+  await assert.rejects(scan(c,{get:async()=>({error:'HTTP 500'}),save:async()=>{}}));
+  const before=c.cursor;resumeFailedDiscovery(c);
+  const out=await scan(c,{get:async()=>({body:listing()}),save:async()=>{}});
+  assert.equal(out.complete,true);assert.equal(c.cursor,before+2);
+});
+test('verified history survives intervening unknown maps, without cross-movie leakage',()=>{
+  const identity={movieId,date,theaterId:'abcde',hash:'v2-one',localDateTime:date+'T17:00:00-06:00',checkedAt:'2026-12-18T00:00:00Z'};
+  const history=mergeHistory(null,{movieId,date,records:[{...identity,...countSeats(raw(),'abcde')}]});
+  const next=mergeHistory(history,{movieId,date,records:[{...identity,status:'unknown',reason:'HTTP 500'}]});
+  assert.equal(soldOutFallback(next,identity).booked,2);
+  assert.throws(()=>mergeHistory(history,{movieId:'999',date,records:[]}),/mismatch/);
+});
 test('failed maps get one bounded second pass and source errors never fabricate soldout',async()=>{
   const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let count=0;
   const result=await scan(c,{save:async()=>{},get:async url=>url.includes('seatMap')?(++count===1?{error:'HTTP 500'}:{body:raw()}):{body:listing()}});
   assert.equal(count,2);assert.equal(result.data.records[0].status,'verified');
+});
+test('2,000-map batches have no small-show cap and keep exact identity',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});
+  c.stage='seats';c.cursor=c.queue.length;
+  c.theaters=[{id:'abcde',name:'Example',state:'TX',shows:Array.from({length:2000},(_,i)=>({id:`v2-${i}`,hash:`v2-${i}`,localDateTime:date+'T17:00:00-06:00'}))}];
+  let calls=0;
+  const r=await scan(c,{now:()=>0,save:async()=>{},get:async()=>{calls++;return {body:raw()};}});
+  assert.equal(r.complete,true);assert.equal(calls,2000);assert.equal(r.data.records.length,2000);
+  assert.equal(new Set(r.data.records.map(r=>r.showId)).size,2000);
+  assert.ok(r.data.records.every(r=>r.movieId===movieId&&r.date===date));
 });
 test('reports escape source text, neutralize CSV formulas, and exclude unknowns from totals',()=>{
   const d={movieId,date,scope:'pilot',mode:'seats',checkedAt:'2026-12-18T01:00:00Z',theaters:[{id:'abcde',name:'<script>alert(1)</script>',state:'TX',city:'=SUM(1)',chain:'AMC',shows:[{id:'one',localDateTime:date+'T17:00:00-06:00',bookingUrl:url()}]}],records:[{theaterId:'abcde',showId:'one',status:'unknown'}]};

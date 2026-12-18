@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {parseInputs,scopeKey} from './config.mjs';
-import {newCheckpoint,scan} from './engine.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery} from './engine.mjs';
+import {mergeHistory} from './seats.mjs';
 import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
 
@@ -33,6 +34,8 @@ if(!fs.existsSync(pauseFile))write(pauseFile,{until:null});
 const paused=load(pauseFile);if(paused?.until&&Date.parse(paused.until)>Date.now())throw Error(`Source cooldown active until ${paused.until}; no requests made`);
 const checkpointFile=path.join(directory,'checkpoint.json'),latestFile=path.join(directory,'latest.json');
 const previous=load(latestFile);
+const historyFile=path.join(directory,'history.json');
+const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
@@ -40,14 +43,16 @@ const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),.
 let checkpoint=process.env.RESUME!=='false'?load(checkpointFile):null;
 if(checkpoint&&(checkpoint.version!==1||checkpoint.movieId!==movieId||checkpoint.date!==date||checkpoint.mode!==config.mode||checkpoint.scope!==scope))throw Error('Checkpoint identity mismatch');
 if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000)checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope});
+else resumeFailedDiscovery(checkpoint);
 let saves=0;
 try{
-  const result=await scan(checkpoint,{get:sourceClient(),previous,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor}));persist();}});
+  const result=await scan(checkpoint,{get:sourceClient(),previous:history,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor}));persist();}});
   if(result.complete){
     const {data}=result;
     // Never replace readable completed seat data with an all-failed map batch.
     if(data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');
     const report=reports(data);data.summary=report.summary;
+    write(historyFile,mergeHistory(history,data));
     write(latestFile,data);
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));

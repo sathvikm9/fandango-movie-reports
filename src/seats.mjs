@@ -38,3 +38,14 @@ export function soldOutFallback(previous,identity){
   const sellable=old.capacity-(old.status==='soldout-estimate'||old.mappedTotal===old.capacity?old.blocked:0);
   return {status:'soldout-estimate',capacity:old.capacity,booked:sellable,available:0,blocked:old.capacity-sellable,occupancy:sellable/old.capacity*100,priceCents:old.priceCents,grossCents:int(old.priceCents)?sellable*old.priceCents:null,currency:'USD',basisCheckedAt:old.basisCheckedAt??old.checkedAt,warnings:['Sold-out confirmation with prior exact-show capacity; not confirmed ticket sales']};
 }
+export function mergeHistory(history,data){
+  if(history&&(history.movieId!==data.movieId||history.date!==data.date))throw Error('History movie/date mismatch');
+  const rows=new Map();
+  for(const r of [...(history?.records??[]),...data.records]){
+    if(r.movieId!==data.movieId||r.date!==data.date)throw Error('Record history scope mismatch');
+    if(!['verified','soldout-estimate'].includes(r.status))continue;
+    const key=`${r.theaterId}:${r.hash}:${r.localDateTime}`,old=rows.get(key);
+    if(!old||Date.parse(r.checkedAt)>=Date.parse(old.checkedAt))rows.set(key,r);
+  }
+  return {movieId:data.movieId,date:data.date,records:[...rows.values()]};
+}

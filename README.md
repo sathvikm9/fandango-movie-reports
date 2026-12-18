@@ -33,6 +33,7 @@ Only this repository's `data` branch is written:
 ```text
 movies/<movieId>/<YYYY-MM-DD>/<nationwide-or-ZIP-scope>/<seats-or-showtimes>/
   checkpoint.json
+  history.json
   latest.json
   report.html
   shows.csv

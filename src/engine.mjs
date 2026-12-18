@@ -5,6 +5,13 @@ import {Restricted} from './source.mjs';
 export function newCheckpoint({movieId,date,zips,mode,scope}){
   return {version:1,movieId,date,mode,scope,createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>[date,nextDate(date)].map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],discoveryRetried:false};
 }
+export function resumeFailedDiscovery(c){
+  if(c.stage==='discovery'&&c.cursor===c.queue.length&&c.discoveryErrors.length){
+    c.queue.push(...c.discoveryErrors.map(({error,...task})=>task));
+    c.discoveryErrors=[];c.discoveryRetried=true;delete c.lastError;
+  }
+  return c;
+}
 export async function scan(checkpoint,{get,save,previous,now=Date.now,budgetMs=40*60000}={}){
   const c=checkpoint,deadline=now()+budgetMs;
   const checkpointSave=async()=>{c.updatedAt=new Date(now()).toISOString();await save(c);};

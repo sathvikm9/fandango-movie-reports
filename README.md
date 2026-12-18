@@ -6,7 +6,9 @@ Owner-triggered USA showtime and seat-count reports for multiple Fandango movie 
 
 Download `viewer.html` from this repository and open it in a current Chrome or Edge browser. Drop a report ZIP (or `latest.json`) onto it, choose a file, paste a copied file, or paste the JSON text. No server, upload, account or internet connection is needed. Older browsers that cannot decompress ZIPs can import extracted JSON instead.
 
-The viewer provides movie/date switching between imported files, search, state/chain filters, weighted totals, state/chain breakdowns, theatre details, every show, CSV export with exact cents, and a printable full filtered report. It recalculates from records, not the saved summary. Files stay in tab memory; closing the tab clears them. Reimport to reopen a report. Unknown data and source discrepancies remain visible. ZIP-bundled HTML is never executed.
+The viewer provides report switching between imported files, search, state/chain filters, weighted totals, state/chain breakdowns, theatre details and every show. One **Download Report** button saves a white JPEG summary with date-only heading (e.g. `Jan 12th shows`), Central/IST source check times, summary cards, all state totals, top 20 grossing theatres, chain summary and totals. Current filters apply to the entire image; table pagination and UI sort do not limit or change the top-gross ranking. No movie title, premieres or day-one label is added. The Actions artifact still includes the full CSV separately.
+
+The viewer recalculates from records, not the saved summary. Files stay in tab memory; closing the tab clears them. Reimport to reopen a report. Unknown data and source discrepancies remain visible. ZIP-bundled HTML is never executed. Image encoding is local; no external fonts or rendering services are used.
 
 Run `npm run build:viewer` to regenerate the single file from `web/`. `node tools/build-viewer.mjs latest.json output/my-report.html` optionally builds a private local copy with that report preloaded; generated `output/` is gitignored. Never commit private preloaded reports without permission.
 

@@ -1,17 +1,17 @@
-import {MAX_JSON,esc,dollars,exactDollars,validateReport,makeRows,summarize,groupRows,toCSV,jsonFromZip} from './core.mjs';
+import {MAX_JSON,esc,dollars,exactDollars,validateReport,makeRows,summarize,groupRows,jsonFromZip} from './core.mjs';
+import {showsHeading,imageModel,drawReportImage} from './report-image.mjs';
 const $=id=>document.getElementById(id),loaded=new Map();let active=null,tab='overview',page=0,visibleRows=[],busy=false;
 const num=n=>n===null||n===undefined?'Unknown':n.toLocaleString('en-US');
 const pct=n=>n===null||n===undefined?'Unknown':n.toFixed(1)+'%';
 const clock=(value,zone)=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:zone,dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}catch{return 'Unknown';}};
 function localTime(value){const hour=Number(value.slice(11,13)),minute=value.slice(14,16);return `${hour%12||12}:${minute} ${hour>=12?'PM':'AM'}`;}
-function dateLabel(value){return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'}).format(new Date(value+'T12:00:00Z'));}
 function message(text,error=false){$('message').textContent=text;$('message').className=error?'error':'success';}
 function setBusy(value){busy=value;for(const id of ['choose','paste-load'])$(id).disabled=value;}
 function activate(key){active=loaded.get(key);$('report-switch').value=key;page=0;$('search').value='';
   $('state').innerHTML='<option value="">All states</option>'+[...new Set(active.theaters.map(t=>t.state))].sort().map(s=>`<option value="${esc(s)}">${esc(s||'Unspecified')}</option>`).join('');
   $('chain').innerHTML='<option value="">All chains</option>'+[...new Set(active.theaters.map(t=>t.chain))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
-  $('dashboard').hidden=false;$('empty').hidden=true;$('export').disabled=false;$('print').disabled=false;
-  $('report-title').textContent=`Movie ${active.movieId} / ${dateLabel(active.date)}`;
+  $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=false;
+  $('report-title').textContent=showsHeading(active.date);
   $('report-meta').textContent=`Checked ${clock(active.checkedAt,'America/Chicago')} Central · ${clock(active.checkedAt,'Asia/Kolkata')} IST · ${active.scope||'Imported scope'}`;
   render();
 }
@@ -72,13 +72,14 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.
 $('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable(rows);$('detail').showModal();}});
 $('detail-close').onclick=()=>$('detail').close();$('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}});
 $('toggle-import').onclick=()=>{$('importer').hidden=!$('importer').hidden;$('toggle-import').setAttribute('aria-expanded',String(!$('importer').hidden));};
-$('print').onclick=()=>{
-  if(visibleRows.length>10000){message('This selection exceeds 10,000 shows. Narrow the filters for PDF or export all rows as CSV.',true);return;}
-  const content=$('content'),saved=content.innerHTML;
-  const groups=order(groupRows(visibleRows,r=>r.theater.id).map(g=>({...g,name:g.rows[0].theater.name})));
-  content.innerHTML=`<section class="panel"><h2>All selected theatres</h2>${theatreTable(groups)}</section><section class="panel ranking"><h2>All selected performances</h2><div class="scroll">${showTable(visibleRows)}</div></section>`;
-  const restore=()=>{content.innerHTML=saved;};window.addEventListener('afterprint',restore,{once:true});
-  try{window.print();}catch(e){restore();message(e.message,true);}
+$('download-report').onclick=async()=>{
+  if(!active)return;const button=$('download-report');button.disabled=true;
+  try{
+    await document.fonts.ready;
+    const canvas=drawReportImage(imageModel(visibleRows,active.date,active.checkedAt));
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode report image')),'image/jpeg',.96));
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${showsHeading(active.date).toLowerCase().replaceAll(' ','-')}-${active.date.slice(0,4)}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    message(`Downloaded JPEG report for ${visibleRows.length} filtered shows.`);
+  }catch(e){message(e.message,true);}finally{button.disabled=false;}
 };
-$('export').onclick=()=>{const url=URL.createObjectURL(new Blob(['\ufeff'+toCSV(visibleRows)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`movie-${active.movieId}-${active.date}-filtered.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message(`Exported ${visibleRows.length} filtered shows with exact-cent prices.`);};
 try{const initial=JSON.parse($('initial-data').textContent);if(initial)addReport(JSON.stringify(initial),'your supplied report');}catch(e){message(e.message,true);}

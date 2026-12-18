@@ -1,4 +1,19 @@
 import {businessDate} from './config.mjs';
+export function showFormat(header,amenities){
+  const label=typeof header==='string'&&header.trim()?header.trim():'Standard';
+  if(label!=='Premium Format')return label;
+  const names=(Array.isArray(amenities)?amenities:[]).map(a=>typeof a?.name==='string'?a.name.trim():'');
+  const explicit=new Set(names.flatMap(name=>{
+    if(/^Cinemark XD$/i.test(name))return ['XD'];
+    if(/^IMAX(?:\b|\s)/i.test(name))return ['IMAX'];
+    if(/^RPX$|^Regal RPX$/i.test(name))return ['RPX'];
+    if(/^Dolby Cinema$/i.test(name))return ['Dolby Cinema'];
+    if(/^ScreenX$/i.test(name))return ['ScreenX'];
+    if(/^4DX$/i.test(name))return ['4DX'];
+    return [];
+  }));
+  return explicit.size===1?[...explicit][0]:label;
+}
 export function parseListings(body,movieId,date){
   if(body?.error)throw Error('Source returned a listing error');
   const group=body?.theaterShowtimes;
@@ -16,8 +31,9 @@ export function parseListings(body,movieId,date){
         let u;try{u=new URL(s.ticketingJumpPageURL,'https://www.fandango.com');}catch{continue;}
         if(u.protocol!=='https:'||u.hostname!=='tickets.fandango.com'||u.username||u.password||u.searchParams.get('mid')!==movieId||u.searchParams.get('tid')?.toLowerCase()!==String(t.id).toLowerCase())continue;
         const hash=u.searchParams.get('showtimehashcode');
-        const id=hash&&/^v2-[A-Za-z0-9_-]+$/.test(hash)?hash:String(s.id??`${s.dateLocal}:${variant.filmFormatHeader??'Standard'}`);
-        shows.set(id,{id,hash:hash&&/^v2-[A-Za-z0-9_-]+$/.test(hash)?hash:null,localDateTime:s.dateLocal,bookingUrl:u.href,format:variant.filmFormatHeader??'Standard',bookingStatus:s.isSoldOut||s.type==='soldout'?'soldout':s.type});
+        const format=showFormat(variant.filmFormatHeader,a.amenities);
+        const id=hash&&/^v2-[A-Za-z0-9_-]+$/.test(hash)?hash:String(s.id??`${s.dateLocal}:${format}`);
+        shows.set(id,{id,hash:hash&&/^v2-[A-Za-z0-9_-]+$/.test(hash)?hash:null,localDateTime:s.dateLocal,bookingUrl:u.href,format,bookingStatus:s.isSoldOut||s.type==='soldout'?'soldout':s.type});
       }
     }
     if(shows.size)theaters.push({id:String(t.id).toLowerCase(),name:t.name,city:t.city??'',state:t.state??'',chain:chain(t.chainCode,t.name),zip:/^\d{5}$/.test(t.zip)?t.zip:null,shows:[...shows.values()]});

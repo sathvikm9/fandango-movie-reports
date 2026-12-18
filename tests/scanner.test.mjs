@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
-import {parseListings,mergeTheaters,chain} from '../src/listings.mjs';
+import {parseListings,mergeTheaters,chain,showFormat} from '../src/listings.mjs';
 import {countSeats,soldOutFallback,mergeHistory} from '../src/seats.mjs';
 import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy} from '../src/engine.mjs';
 import {sourceClient,Restricted} from '../src/source.mjs';
@@ -32,6 +32,18 @@ test('listing parser isolates movies, retains soldout/disabled and deduplicates 
   assert.equal(parseListings(listing(), '999',date).theaters.length,0);
   assert.equal(chain('', 'Unknown Cinemas'),'Independent/Others');
   assert.throws(()=>parseListings({},movieId,date));assert.deepEqual(parseListings({hasShowtimes:false},movieId,date).theaters,[]);
+});
+test('generic premium groups use explicit amenity format, never theatre name',()=>{
+  assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'Reserved seating'}]),'XD');
+  assert.equal(showFormat('Premium Format',[{name:'Regal RPX'}]),'RPX');
+  assert.equal(showFormat('Premium Format',[{name:'IMAX with Laser'}]),'IMAX');
+  assert.equal(showFormat('Premium Format',[{name:'Cinemark XD'},{name:'IMAX'}]),'Premium Format');
+  assert.equal(showFormat('Premium Format',[{name:'Reserved seating'}]),'Premium Format');
+  assert.equal(showFormat('Standard',[{name:'Cinemark XD'}]),'Standard');
+  const response=listing();response.theaterShowtimes.theaters[0].name='Cinemark Example and XD';
+  response.theaterShowtimes.theaters[0].variants[0].filmFormatHeader='Premium Format';
+  response.theaterShowtimes.theaters[0].variants[0].amenityGroups[0].amenities=[{name:'Cinemark XD'}];
+  assert.equal(parseListings(response,movieId,date).theaters[0].shows[0].format,'XD');
 });
 test('seat pricing uses adult base price and never counts explicit blocked positions as booked',()=>{
   const s=countSeats(raw(),'abcde');assert.equal(s.status,'verified');assert.equal(s.booked,1);assert.equal(s.blocked,1);assert.equal(s.grossCents,2165);assert.equal(s.capacity,3);

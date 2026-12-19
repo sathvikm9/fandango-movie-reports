@@ -24,9 +24,8 @@ function reportLabel(key){
 }
 function renderHistory(){
   const keys=[...historyEntries.keys()].filter(key=>!hiddenReports.has(key)).concat([...loaded.keys()].filter(key=>!historyEntries.has(key)));
-  $('history-list').innerHTML=keys.length?keys.map(key=>`<div class="history-row ${key===activeKey?'current':''}"><button type="button" class="history-open" data-open="${esc(key)}">${esc(reportLabel(key))}</button><button type="button" class="history-hide" data-hide="${esc(key)}" aria-label="${historyEntries.has(key)?'Hide':'Remove'} ${esc(reportLabel(key))} from this page" title="${historyEntries.has(key)?'Hide on this device; GitHub scan is unchanged':'Remove imported report'}">×</button></div>`).join(''):'<p class="history-empty">No visible reports. Restore hidden scans or import a ZIP.</p>';
+  $('history-list').innerHTML=(keys.length?keys.map(key=>`<div class="history-row ${key===activeKey?'current':''}"><button type="button" class="history-open" data-open="${esc(key)}">${esc(reportLabel(key))}</button><button type="button" class="history-hide" data-hide="${esc(key)}" aria-label="${historyEntries.has(key)?'Hide':'Remove'} ${esc(reportLabel(key))} from this page" title="${historyEntries.has(key)?'Hide on this device; GitHub scan is unchanged':'Remove imported report'}">×</button></div>`).join(''):'<p class="history-empty">No visible reports. Restore hidden scans or import a ZIP.</p>')+(hiddenReports.size?'<button type="button" class="history-restore" data-restore="true">Restore hidden scans</button>':'');
   $('history-trigger').textContent=activeKey?reportLabel(activeKey):'Choose a completed scan';
-  $('restore-history').hidden=hiddenReports.size===0;
   $('history').hidden=!HOSTED_VIEWER&&loaded.size===0;
 }
 function activate(key){activeKey=key;active=loaded.get(key);renderHistory();page=0;$('search').value='';
@@ -64,6 +63,7 @@ function hideReport(key){
     const next=[...historyEntries.keys()].find(candidate=>!hiddenReports.has(candidate))??loaded.keys().next().value;
     renderHistory();if(next)openHistory(next);
   }else renderHistory();
+  $('history-note').textContent=`${visibleHistoryCount()} visible completed scans. Hidden reports stay on GitHub.`;
   message(historyEntries.has(key)?'Hidden from this device only. The GitHub scan is unchanged. Use Restore hidden to bring it back.':'Imported report removed from this tab.');
 }
 async function refreshHistory(autoOpen=false){
@@ -145,8 +145,7 @@ $('clear-filters').onclick=()=>{$('search').value='';$('state').value='';$('chai
 $('try-demo').onclick=()=>addReport(JSON.stringify(demoReport()),'fictional demo');
 $('demo-import').onclick=()=>$('file').click();
 $('help-open').onclick=()=>$('help').showModal();$('help-close').onclick=()=>$('help').close();
-$('history-list').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.hide){hideReport(button.dataset.hide);}else if(button.dataset.open){$('history-menu').open=false;openHistory(button.dataset.open);}};
-$('restore-history').onclick=()=>{hiddenReports.clear();saveHidden();renderHistory();$('history-note').textContent='Hidden scans restored. Select a run to open it.';};
+$('history-list').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.hide){hideReport(button.dataset.hide);}else if(button.dataset.open){$('history-menu').open=false;openHistory(button.dataset.open);}else if(button.dataset.restore){hiddenReports.clear();saveHidden();renderHistory();$('history-note').textContent='Hidden scans restored. Select a run to open it.';message('Hidden scans restored.');}};
 $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=0;render();});

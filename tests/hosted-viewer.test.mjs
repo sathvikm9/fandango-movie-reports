@@ -20,7 +20,7 @@ test('hosted build has no preloaded data and allows only public report fetches',
   assert.ok(html.includes('const HOSTED_VIEWER=true;'));
   assert.ok(html.includes('id="history"'));
   assert.ok(html.includes('id="history-menu"'));
-  assert.ok(html.includes('id="restore-history"'));
+  assert.ok(html.includes('data-restore'));
   const script=/<script>([\s\S]*)<\/script>/.exec(html)?.[1];assert.ok(script);
   const hash=createHash('sha256').update(script).digest('base64');assert.ok(html.includes(`script-src 'sha256-${hash}'`));
   assert.ok(!html.includes('/* APP_CODE */'));assert.ok(!html.includes('/* PREMIUM_CSS */'));

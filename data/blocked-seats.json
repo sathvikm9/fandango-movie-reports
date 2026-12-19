@@ -34,6 +34,12 @@
     {"theaterId": "aaujk", "theater": "Cinemark The Greene 14 and IMAX", "screen": "13", "seats": ["H7", "H8"], "note": "R in all 7 shows of both Jan 11/12 2027 movies; owner confirmed 2026-12-19"},
     {"theaterId": "aacbz", "theater": "Cinemark Central Plano", "screen": "3", "seats": ["E1"], "note": "R in all 3 Jan 11 2027 shows; owner confirmed 2026-12-19"},
     {"theaterId": "aatxc", "theater": "Cinemark Cielo Vista Mall 14 and XD", "screen": "7", "seats": ["B1"], "note": "R in all 3 Jan 11 2027 shows; owner confirmed 2026-12-19"},
-    {"theaterId": "aagno", "theater": "Cinemark Movies 16", "screen": "5", "seats": ["F1"], "note": "R in all 4 Jan 11 2027 shows; owner confirmed 2026-12-19"}
+    {"theaterId": "aagno", "theater": "Cinemark Movies 16", "screen": "5", "seats": ["F1"], "note": "R in all 4 Jan 11 2027 shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aatsy", "theater": "Cinemark Wichita Falls 14", "screen": "11", "seats": ["B1"], "note": "Owner confirmed 2026-12-19; seen in 2 shows; B1 also blocked on screen 12; review if flagged as not reserved"},
+    {"theaterId": "aaxvl", "theater": "Harkins Cerritos 16", "screen": "3", "seats": ["B1", "B2"], "note": "Owner confirmed 2026-12-19; seen in 2 Jan 11 2027 shows; review if flagged as not reserved"},
+    {"theaterId": "aaipy", "theater": "Cinemark Tinseltown Boardman and XD", "screen": "2", "seats": ["G1", "G17"], "note": "Owner confirmed 2026-12-19; seen in 1 show of each Jan 11/12 2027 movie; review if flagged as not reserved"},
+    {"theaterId": "aaimj", "theater": "Cinemark Greenwood Corner", "screen": "3", "seats": ["A9"], "note": "Owner confirmed 2026-12-19; seen in 1 show; review if flagged as not reserved"},
+    {"theaterId": "aaipj", "theater": "Cinemark South Bend Movies 14", "screen": "10", "seats": ["F13"], "note": "Owner confirmed 2026-12-19; seen in 1 show; review if flagged as not reserved"},
+    {"theaterId": "aaopp", "theater": "Cinemark Tulsa and IMAX", "screen": "16", "seats": ["B12"], "note": "Owner confirmed 2026-12-19; seen in 1 show; review if flagged as not reserved"}
   ]
 }

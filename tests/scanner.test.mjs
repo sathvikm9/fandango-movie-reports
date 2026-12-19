@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {parseInputs,calendarDate,businessDate,scopeKey} from '../src/config.mjs';
 import {parseListings,mergeTheaters,chain,showFormat} from '../src/listings.mjs';
 import {countSeats,soldOutFallback,mergeHistory} from '../src/seats.mjs';
-import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy,retryableSeatRecord} from '../src/engine.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy,retryableSeatRecord,finalRetryableSeatRecord} from '../src/engine.mjs';
 import {sourceClient,Restricted} from '../src/source.mjs';
-import {reports,totals,money} from '../src/report.mjs';
+import {reports,totals,money,formatTotals} from '../src/report.mjs';
 const movieId='123456',date='2026-12-23';
 const url=(hash='v2-one',mid=movieId)=>`https://tickets.fandango.com/transaction/ticketing/mobile/jump.aspx?mid=${mid}&tid=abcde&showtimehashcode=${hash}`;
 function listing(shows=[{id:'one',type:'available',dateLocal:date+'T17:00:00-06:00',ticketingJumpPageURL:url()}]){return {theaterShowtimes:{paginated:{totalPages:1},theaters:[{id:'abcde',name:'AMC Example',city:'Dallas',state:'TX',isTicketing:true,variants:[{amenityGroups:[{movieID:movieId,showtimes:shows}]}]}]}};}
@@ -43,7 +43,17 @@ test('generic premium groups use explicit amenity format, never theatre name',()
   assert.equal(showFormat('Premium Format',[{name:'Cinemark D-BOX Motion Seats'}]),'D-Box');
   assert.equal(showFormat('Premium Format',[{name:'Reserved seating'}]),'Other PLF');
   assert.equal(showFormat('Premium Format',[{name:'Premium Large Format'}]),'Other PLF');
-  assert.equal(showFormat('Premium Format',[{name:'Dolby Cinema'}]),'Other PLF');
+  assert.equal(showFormat('Premium Format',[{name:'Dolby Cinema'}]),'Dolby Cinema');
+  assert.equal(showFormat('Dolby Cinema at AMC',[]),'Dolby Cinema');
+  assert.equal(showFormat('Standard',[{name:'Dolby Atmos'}]),'Standard','Dolby Atmos is sound, not Dolby Cinema');
+  assert.equal(showFormat('Premium Format',[{name:'ScreenX'}]),'ScreenX');
+  assert.equal(showFormat('Premium Format',[{name:'4DX'}]),'4DX');
+  assert.equal(showFormat('Premium Format',[{name:'Ultra 4DX'},{name:'ScreenX'}]),'4DX','4DX outranks ScreenX');
+  assert.equal(showFormat('Premium Format',[{name:'D-Box'},{name:'4DX'}]),'D-Box','D-Box outranks 4DX');
+  assert.equal(showFormat('Premium Format',[{name:'IMAX with Laser'},{name:'Dolby Cinema'}]),'IMAX','IMAX outranks Dolby Cinema');
+  assert.equal(showFormat('Premium Format',[{name:'Dolby Cinema'},{name:'ScreenX'}]),'Dolby Cinema');
+  assert.equal(showFormat('Premium Format',[{name:'ScreenX'},{name:'Regal RPX'}]),'ScreenX');
+  assert.equal(showFormat('Premium Format',[{name:'Regal RPX'},{name:'Cinemark XD'}]),'RPX');
   assert.equal(showFormat('3D',[]),'3D');
   assert.equal(showFormat('Standard',[{name:'Cinemark XD'}]),'XD');
   const response=listing();response.theaterShowtimes.theaters[0].name='Cinemark Example and XD';
@@ -158,9 +168,37 @@ test('transient retry failure does not erase first-pass map evidence',async()=>{
   const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0;
   const invalid=raw();invalid.totalSeatCount=20;invalid.totalAvailableSeatCount=10;
   const result=await scan(c,{save:async()=>{},get:async url=>url.includes('seatMap')?(++calls===1?{body:invalid}:{error:'HTTP 500'}):{body:listing()}});
-  assert.equal(calls,2);assert.equal(result.data.records[0].status,'unknown');assert.equal(result.data.records[0].reason,'counting-discrepancy');
+  assert.equal(calls,3,'first pass, second attempt and third attempt');assert.equal(result.data.records[0].status,'unknown');assert.equal(result.data.records[0].reason,'counting-discrepancy');
   assert.equal(result.data.records[0].retryReason,'HTTP 500');assert.equal(result.data.records[0].rawMap.positions,3);
-  assert.equal(result.data.coverage.recoveredMaps,0);
+  assert.equal(result.data.coverage.recoveredMaps,0);assert.equal(result.data.coverage.finalMapRetries,1);assert.equal(result.data.coverage.finalRecoveredMaps,0);
+});
+test('maps still failing after the second attempt get a third attempt after another wait',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0,elapsed=0;const waits=[];
+  const result=await scan(c,{now:()=>elapsed,retryDelayMs:30000,pause:async ms=>{waits.push(ms);elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls<3?{error:'HTTP 500'}:{body:raw()}):{body:listing()}});
+  assert.equal(calls,3);assert.deepEqual(waits,[30000,30000]);assert.equal(result.data.records[0].status,'verified');
+  assert.equal(result.data.coverage.mapRetries,1);assert.equal(result.data.coverage.recoveredMaps,0);
+  assert.equal(result.data.coverage.finalMapRetries,1);assert.equal(result.data.coverage.finalRecoveredMaps,1);
+});
+test('general admission is not given a third attempt',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0;const waits=[];
+  const result=await scan(c,{retryDelayMs:30000,pause:async ms=>{waits.push(ms);},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls,{error:'general-admission'}):{body:listing()}});
+  assert.equal(calls,2);assert.deepEqual(waits,[30000]);assert.equal(result.data.records[0].reason,'general-admission');
+  assert.equal(result.data.coverage.finalMapRetries,0);
+  assert.equal(finalRetryableSeatRecord({status:'unknown',reason:'general-admission'}),false);
+  assert.equal(finalRetryableSeatRecord({status:'unknown',reason:'HTTP 500'}),true);
+  assert.equal(finalRetryableSeatRecord({status:'unknown',reason:'counting-discrepancy'}),true);
+  assert.equal(finalRetryableSeatRecord({status:'unknown',reason:'sold-out'}),false);
+  assert.equal(finalRetryableSeatRecord({status:'verified'}),false);
+});
+test('third attempt survives a paused checkpoint and a legacy retry-stage checkpoint',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0,elapsed=0,waits=0;
+  const options={now:()=>elapsed,retryDelayMs:30000,pause:async ms=>{waits++;elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls<3?{error:'HTTP 500'}:{body:raw()}):{body:listing()}};
+  const first=await scan(c,{...options,budgetMs:80000});assert.equal(first.complete,false);assert.equal(c.stage,'final-retry');assert.equal(c.finalRetryCursor,0);
+  const second=await scan(c,{...options,budgetMs:100000});assert.equal(second.complete,true);assert.equal(calls,3);assert.equal(waits,2);assert.equal(second.data.records[0].status,'verified');
+  const legacy=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});
+  for(const key of ['finalRetryCursor','finalRetryIndices','finalRetryWaited','finalRetryRecovered'])delete legacy[key];
+  let legacyCalls=0;const r=await scan(legacy,{save:async()=>{},get:async url=>url.includes('seatMap')?(++legacyCalls<3?{error:'HTTP 502'}:{body:raw()}):{body:listing()}});
+  assert.equal(r.complete,true);assert.equal(legacyCalls,3);assert.equal(r.data.records[0].status,'verified');
 });
 test('2,000-map batches have no small-show cap and keep exact identity',async()=>{
   const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});
@@ -178,4 +216,18 @@ test('reports escape source text, neutralize CSV formulas, and exclude unknowns 
   assert.ok(r.html.includes('&lt;script&gt;'));assert.ok(r.csv.includes("'=SUM(1)"));assert.ok(!r.html.includes('<script>alert(1)</script>'));
   assert.equal(money(100039),'$1,000');assert.equal(money(100040),'$1,001');
   assert.equal(totals({...d,mode:'showtimes',records:[]}).unknownMaps,null);
+});
+test('Actions report and CSV carry each show format and a per-format breakdown',()=>{
+  const shows=[['a','Dolby Cinema'],['b','4DX'],['c','ScreenX'],['d','Standard'],['e','Dolby Cinema']].map(([id,format],i)=>({id,format,localDateTime:date+`T1${i}:00:00-06:00`,bookingUrl:url('v2-'+id)}));
+  const d={movieId,date,scope:'pilot',mode:'seats',checkedAt:'2026-12-18T01:00:00Z',theaters:[{id:'abcde',name:'AMC Example',state:'TX',city:'Dallas',chain:'AMC',shows}],records:[
+    {theaterId:'abcde',showId:'a',status:'verified',capacity:100,booked:40,grossCents:80000},{theaterId:'abcde',showId:'e',status:'verified',capacity:100,booked:10,grossCents:null},
+    {theaterId:'abcde',showId:'b',status:'verified',capacity:50,booked:5,grossCents:10000},{theaterId:'abcde',showId:'c',status:'unknown',reason:'HTTP 500'},{theaterId:'abcde',showId:'d',status:'verified',capacity:200,booked:20,grossCents:30000}]};
+  const groups=formatTotals(d),dolby=groups.find(g=>g.name==='Dolby Cinema'),screenx=groups.find(g=>g.name==='ScreenX');
+  assert.deepEqual(groups.map(g=>g.name),['Dolby Cinema','Standard','4DX','ScreenX']);
+  assert.equal(dolby.shows,2);assert.equal(dolby.booked,50);assert.equal(dolby.capacity,200);assert.equal(dolby.grossCents,80000);assert.equal(dolby.occupancy,25);
+  assert.equal(screenx.shows,1);assert.equal(screenx.booked,null);assert.equal(screenx.grossCents,null);
+  assert.equal(groups.reduce((n,g)=>n+g.shows,0),5);
+  const r=reports(d),[header,first]=r.csv.split('\r\n');
+  assert.ok(header.includes('"Showtime (local)","Format","Status"'));assert.ok(first.includes('"Dolby Cinema","verified"'));
+  assert.ok(r.html.includes('<h2>Format breakdown</h2>'));assert.ok(r.html.includes('<td>4DX</td>'));assert.ok(r.html.includes("querySelectorAll('#shows tbody tr')"));
 });

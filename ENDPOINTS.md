@@ -63,7 +63,7 @@ Typical fields: `tmsId`, `totalSeatCount`, `totalAvailableSeatCount`, `seats[]`,
 
 Observed statuses: `A`/`H` available, `R` reserved/held, `O`/`X` non-sale. Unknown statuses or duplicate physical row/column positions fail validation. Match seats to areas by area ID/code, then use an unambiguous adult/base price. Do not multiply an unknown rate or count by zero to disguise missing data.
 
-Non-2xx bodies may be error arrays. `PerformanceSoldOut` permits exact-history fallback; `GeneralAdmissionShowtimeError` means no assigned seat map is available from this adapter; `GeometryNotFound` means missing map geometry. HTTP 403/429 stops the source client. HTTP 408/500/502/503/504 or network errors have one bounded immediate retry; unknown maps have one later retry pass. Generic errors are not sold-out evidence.
+Non-2xx bodies may be error arrays. `PerformanceSoldOut` permits exact-history fallback; `GeneralAdmissionShowtimeError` means no assigned seat map is available from this adapter; `GeometryNotFound` means missing map geometry. HTTP 403/429 stops the source client. HTTP 408/500/502/503/504 or network errors have one bounded immediate retry; unknown maps get a later second attempt, and any still unknown except general admission get a third attempt. Generic errors are not sold-out evidence.
 
 ## Output Contract
 

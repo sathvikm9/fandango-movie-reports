@@ -2,14 +2,19 @@ import {businessDate} from './config.mjs';
 export function showFormat(header,amenities){
   const label=typeof header==='string'&&header.trim()?header.trim():'Standard';
   const names=[label,...(Array.isArray(amenities)?amenities:[]).map(a=>typeof a?.name==='string'?a.name.trim():'')];
-  // One show belongs to one format row; motion seats take priority in combined XD/D-Box groups.
-  if(names.some(name=>/^(?:Cinemark )?D[\s-]?BOX(?: Motion Seats)?$/i.test(name)))return 'D-Box';
-  if(names.some(name=>/^IMAX(?:\b|\s)/i.test(name)))return 'IMAX';
-  if(names.some(name=>/^(?:Regal )?RPX$/i.test(name)))return 'RPX';
-  if(names.some(name=>/^(?:Cinemark )?XD$/i.test(name)))return 'XD';
+  const has=pattern=>names.some(name=>pattern.test(name));
+  // One show belongs to one format row. Priority: D-Box, 4DX, IMAX, Dolby Cinema, ScreenX, RPX, XD, Other PLF, 3D, Standard.
+  if(has(/^(?:Cinemark )?D[\s-]?BOX(?: Motion Seats)?$/i))return 'D-Box';
+  if(has(/\b4DX\b/i))return '4DX';
+  if(has(/^IMAX(?:\b|\s)/i))return 'IMAX';
+  // Dolby Atmos is sound only; it is not the Dolby Cinema premium format.
+  if(has(/\bDolby Cinema\b/i))return 'Dolby Cinema';
+  if(has(/\bScreen ?X\b/i))return 'ScreenX';
+  if(has(/^(?:Regal )?RPX$/i))return 'RPX';
+  if(has(/^(?:Cinemark )?XD$/i))return 'XD';
   if(/^Standard$/i.test(label))return 'Standard';
   if(/^3D$/i.test(label))return '3D';
-  return /premium|large format|\bplf\b|imax|dolby|screenx|4dx/i.test(label)||names.some(name=>/^Premium Large Format$/i.test(name))?'Other PLF':label;
+  return /premium|large format|\bplf\b|imax|dolby/i.test(label)||has(/^Premium Large Format$/i)?'Other PLF':label;
 }
 export function parseListings(body,movieId,date){
   if(body?.error)throw Error('Source returned a listing error');

@@ -16,7 +16,9 @@ test('older exact-show XD labels are corrected without guessing from theatre nam
   assert.equal(legacyFormat('248728','2027-01-12',hash,'Standard'),'Standard');
   assert.equal(legacyFormat('248728','2027-01-12',hash,'IMAX'),'IMAX');
   assert.equal(legacyFormat('248728','2027-01-12',hash,'D-BOX'),'D-Box');
-  assert.equal(legacyFormat('248728','2027-01-12',hash,'Dolby Cinema'),'Other PLF');
+  assert.equal(legacyFormat('248728','2027-01-12',hash,'Dolby Cinema'),'Dolby Cinema');
+  for(const format of ['4DX','ScreenX','Dolby Cinema'])assert.equal(legacyFormat('999999','2027-01-20','v2-new',format),format,'new scanner rows survive viewer import');
+  assert.equal(legacyFormat('999999','2027-01-20','v2-new','Dolby Atmos'),'Other PLF');
   assert.equal(legacyFormat('248728','2027-01-13',hash,'Premium Format'),'Other PLF');
   assert.equal(legacyFormat('248728','2027-01-12','v2-unknown','Premium Format'),'Other PLF');
   const raw=fixture();raw.movieId='248728';raw.theaters[0].name='Cinemark Dallas XD and IMAX';raw.theaters[0].shows[0].id=hash;raw.theaters[0].shows[0].format='Premium Format';raw.records[0].movieId='248728';raw.records[0].showId=hash;

@@ -4,7 +4,7 @@ import {countSeats,soldOutFallback} from './seats.mjs';
 import {Restricted} from './source.mjs';
 import {COUNTING_VERSION,reconcileRecord} from './seat-policy.mjs';
 export function newCheckpoint({movieId,date,zips,mode,scope,includeNextDay=false}){
-  return {version:1,movieId,date,mode,scope,queryPolicy:includeNextDay?'extended':'cinema-day',createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>(includeNextDay?[date,nextDate(date)]:[date]).map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],retryWaited:false,retryRecovered:0,discoveryRetried:false};
+  return {version:1,movieId,date,mode,scope,queryPolicy:includeNextDay?'extended':'cinema-day',createdAt:new Date().toISOString(),stage:'discovery',queue:zips.flatMap(zip=>(includeNextDay?[date,nextDate(date)]:[date]).map(day=>({zip,day,page:1}))),cursor:0,theaters:[],discoveryErrors:[],records:[],seatCursor:0,retryCursor:0,retryIndices:[],retryWaited:false,retryRecovered:0,finalRetryCursor:0,finalRetryIndices:[],finalRetryWaited:false,finalRetryRecovered:0,discoveryRetried:false};
 }
 export function setQueryPolicy(c,includeNextDay=false){
   const requested=includeNextDay?'extended':'cinema-day',previous=c.queryPolicy??'extended';
@@ -26,6 +26,8 @@ export function resumeFailedDiscovery(c){
   return c;
 }
 export function retryableSeatRecord(record){return record?.status==='unknown'&&!['sold-out','no-seat-map-hash'].includes(record.reason);}
+// Third attempt: every map still unknown after the second, except general admission, which has no assigned seat map.
+export function finalRetryableSeatRecord(record){return retryableSeatRecord(record)&&record.reason!=='general-admission';}
 export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>new Promise(r=>setTimeout(r,ms)),retryDelayMs=0,budgetMs=40*60000}={}){
   const c=checkpoint,deadline=now()+budgetMs;
   c.records=c.records.map(reconcileRecord);
@@ -82,16 +84,38 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>
       if(retryDelayMs)await pause(retryDelayMs);
       c.retryWaited=true;await checkpointSave();
     }
-    while(c.stage==='retry'&&c.retryCursor<c.retryIndices.length){
-      if(now()+25000>deadline){await checkpointSave();return {complete:false,checkpoint:c};}
-      const i=c.retryIndices[c.retryCursor],prior=c.records[i],retried=await seat(all[i]);
-      if(retried.status!=='unknown')c.retryRecovered=(c.retryRecovered??0)+1;
+    // A retry that loses first-pass map evidence to a transient failure keeps the earlier evidence.
+    const retryInto=(i,retried)=>{
+      const prior=c.records[i];
       if(prior.rawMap&&!retried.rawMap&&retried.status==='unknown'&&!['sold-out','general-admission','missing-geometry'].includes(retried.reason))c.records[i]={...prior,retryReason:retried.reason,retriedAt:retried.checkedAt};
       else c.records[i]=retried;
+    };
+    while(c.stage==='retry'&&c.retryCursor<c.retryIndices.length){
+      if(now()+25000>deadline){await checkpointSave();return {complete:false,checkpoint:c};}
+      const i=c.retryIndices[c.retryCursor],retried=await seat(all[i]);
+      if(retried.status!=='unknown')c.retryRecovered=(c.retryRecovered??0)+1;
+      retryInto(i,retried);
       c.retryCursor++;await checkpointSave();
+    }
+    if(c.stage==='retry'){
+      c.finalRetryIndices=c.records.flatMap((r,i)=>finalRetryableSeatRecord(r)?[i]:[]);
+      c.finalRetryCursor=0;c.finalRetryWaited=false;c.finalRetryRecovered=0;
+      c.stage='final-retry';await checkpointSave();
+    }
+    if(c.stage==='final-retry'&&c.finalRetryIndices.length&&!c.finalRetryWaited){
+      if(now()+retryDelayMs+25000>deadline){await checkpointSave();return {complete:false,checkpoint:c};}
+      if(retryDelayMs)await pause(retryDelayMs);
+      c.finalRetryWaited=true;await checkpointSave();
+    }
+    while(c.stage==='final-retry'&&c.finalRetryCursor<c.finalRetryIndices.length){
+      if(now()+25000>deadline){await checkpointSave();return {complete:false,checkpoint:c};}
+      const i=c.finalRetryIndices[c.finalRetryCursor],retried=await seat(all[i]);
+      if(retried.status!=='unknown')c.finalRetryRecovered=(c.finalRetryRecovered??0)+1;
+      retryInto(i,retried);
+      c.finalRetryCursor++;await checkpointSave();
     }
     c.stage='complete';await checkpointSave();
     const checkedAt=new Date(now()).toISOString();
-    return {complete:true,data:{version:1,countingVersion:COUNTING_VERSION,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,mapRetries:c.retryCursor,recoveredMaps:c.retryRecovered??0,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
+    return {complete:true,data:{version:1,countingVersion:COUNTING_VERSION,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,mapRetries:c.retryCursor,recoveredMaps:c.retryRecovered??0,finalMapRetries:c.finalRetryCursor??0,finalRecoveredMaps:c.finalRetryRecovered??0,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
   }catch(error){c.lastError=error.message;await checkpointSave();throw error;}
 }

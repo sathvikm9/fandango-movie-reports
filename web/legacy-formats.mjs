@@ -97,7 +97,10 @@ export function legacyFormat(movieId, date, showId, format) {
   if(/^(?:Cinemark )?XD$/i.test(label))return 'XD';
   if(/^(?:Regal )?RPX$/i.test(label))return 'RPX';
   if(/^(?:Cinemark )?D[\s-]?BOX$/i.test(label))return 'D-Box';
+  if(/\b4DX\b/i.test(label))return '4DX';
   if(/^IMAX(?:\b|\s)/i.test(label))return 'IMAX';
-  if(/premium|large format|\bplf\b|dolby|screenx|4dx/i.test(label))return 'Other PLF';
+  if(/\bDolby Cinema\b/i.test(label))return 'Dolby Cinema';
+  if(/\bScreen ?X\b/i.test(label))return 'ScreenX';
+  if(/premium|large format|\bplf\b|dolby/i.test(label))return 'Other PLF';
   return label;
 }

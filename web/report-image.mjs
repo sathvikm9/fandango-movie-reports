@@ -19,8 +19,10 @@ export function drawReportImage(model){
   const colors={ink:'#181a1c',red:'#aa273b',gold:'#a87b23',line:'#c9ced1',stripe:'#f4f5f6'};
   const font=(size,bold=false)=>`${bold?'700':'500'} ${size}px "Avenir Next", "Trebuchet MS", sans-serif`;
   function lines(text,maxWidth,size=26,maxLines=2){ctx.font=font(size,true);const words=String(text).split(/\s+/),out=[];let line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxWidth&&line){out.push(line);line=word;}else line=next;}if(line)out.push(line);if(out.length>maxLines){out.length=maxLines;let tail=out[maxLines-1];while(tail&&ctx.measureText(tail+'…').width>maxWidth)tail=tail.slice(0,-1);out[maxLines-1]=tail+'…';}return out;}
-  const theatreLines=model.theaters.map(t=>lines(t.rows[0].theater.name,590));
-  const theatreHeights=theatreLines.map(l=>Math.max(58,l.length*30+28));
+  // Theatre names stay on one line: shrink the font for long names, and only past the minimum size end with an ellipsis.
+  function fit(value,maxWidth,size=26,min=20){let s=size;ctx.font=font(s,true);while(s>min&&ctx.measureText(value).width>maxWidth){s--;ctx.font=font(s,true);}let t=String(value);if(ctx.measureText(t).width>maxWidth){while(t&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);t=t.trimEnd()+'…';}return {text:t,size:s};}
+  const theatreNames=model.theaters.map(t=>fit(t.rows[0].theater.name,630));
+  const theatreHeights=model.theaters.map(()=>58);
   const start=365,leftBottom=start+93+model.states.length*43+50;
   const theatreBottom=start+93+theatreHeights.reduce((a,b)=>a+b,0);
   const chainStart=theatreBottom+64,chainBottom=chainStart+93+model.chains.length*58;
@@ -51,7 +53,7 @@ export function drawReportImage(model){
   rect(RX,start+50,R,43,colors.stripe);
   ['THEATRE','EST. GROSS','BOOKED','SHOWS','OCC.'].forEach((h,i)=>text(h,topX[i],start+72,{size:20,bold:true,align:i?'right':'left'}));
   let y=start+93;
-  model.theaters.forEach((t,i)=>{const h=theatreHeights[i],n=theatreLines[i].length;if(i%2)rect(RX,y,R,h,colors.stripe);theatreLines[i].forEach((v,j)=>text(v,topX[0],y+(h-n*30)/2+15+j*30,{size:26,bold:true}));[dollars(t.grossCents),number(t.booked),t.shows,percent(t.occupancy)].forEach((v,k)=>text(v,topX[k+1],y+h/2,{size:27,bold:k===0,color:k===0?colors.red:colors.ink,align:'right'}));y+=h;});
+  model.theaters.forEach((t,i)=>{const h=theatreHeights[i];if(i%2)rect(RX,y,R,h,colors.stripe);text(theatreNames[i].text,topX[0],y+h/2,{size:theatreNames[i].size,bold:true});[dollars(t.grossCents),number(t.booked),t.shows,percent(t.occupancy)].forEach((v,k)=>text(v,topX[k+1],y+h/2,{size:27,bold:k===0,color:k===0?colors.red:colors.ink,align:'right'}));y+=h;});
   const cy=y+64;section('CHAIN SUMMARY',RX,cy,R);rect(RX,cy+50,R,43,colors.stripe);
   const chainX=[RX+20,RX+400,RX+525,RX+760,RX+960,RX+R-20];
   ['CHAIN','THEATRES','SHOWS','BOOKED','OCC.','EST. GROSS'].forEach((h,i)=>text(h,chainX[i],cy+72,{size:20,bold:true,align:i?'right':'left'}));

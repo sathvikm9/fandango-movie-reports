@@ -26,7 +26,7 @@ test('recovered shows replace the old record with their own check time; failures
     record('v2-ok',{status:'verified',capacity:2,booked:1,available:1,grossCents:1425,currency:'USD'}),
     record('v2-fixed',{status:'unknown',reason:'HTTP 500'}),
     record('v2-ga',{status:'unknown',reason:'general-admission'}),
-    record('v2-still',{status:'unknown',reason:'counting-discrepancy',rawMap:{positions:3,available:1,reserved:1,explicitNonSale:1,grossCents:1425},reportedTotal:9,reportedAvailable:1,mappedTotal:3}),
+    record('v2-still',{status:'unknown',reason:'counting-discrepancy',rawMap:{positions:3,available:1,reserved:1,explicitNonSale:1,grossCents:1425},reportedTotal:9,reportedAvailable:2,mappedTotal:3}),
   ]);
   const asked=[];let clock=Date.parse('2026-12-19T22:30:00Z');
   const get=async url=>{const id=decodeURIComponent(url.split('/seatMap/')[1]);asked.push(id);return id==='v2-fixed'?{body:map(['R','R','A'])}:{error:'HTTP 500'};};
@@ -49,8 +49,8 @@ test('saved discrepancies caused only by missing Fandango totals become map-only
   const saved=record('v2-orange',{status:'unknown',reason:'counting-discrepancy',capacity:null,booked:null,grossCents:null,available:25,mappedTotal:58,reportedTotal:null,reportedAvailable:null,priceCents:1425,currency:'USD',rawMap:{positions:58,available:25,reserved:33,explicitNonSale:0,grossCents:47025}});
   const r=reconcileRecord(saved);
   assert.equal(r.status,'map-only');assert.equal(r.booked,33);assert.equal(r.capacity,58);assert.equal(r.grossCents,47025);
-  const conflict={...saved,reportedTotal:60,reportedAvailable:30};
-  assert.equal(reconcileRecord(conflict),conflict,'real provider/map conflicts stay unknown');
+  const conflict=reconcileRecord({...saved,reportedTotal:60,reportedAvailable:30});
+  assert.equal(conflict.status,'unknown','real provider/map conflicts stay unknown');assert.equal(conflict.booked,null);assert.equal(conflict.grossCents,null);
 });
 
 test('history labels rechecked reports and keeps the newest correction',()=>{

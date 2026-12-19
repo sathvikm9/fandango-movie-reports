@@ -2,7 +2,7 @@
 // but are not real sales (broken, house or staff seats). Fandango gives no field for these, so the
 // owner audits each entry. Raw counts are always kept beside the adjusted ones.
 const THEATER=/^[a-z0-9]{3,12}$/,SCREEN=/^[A-Za-z0-9 _-]{1,16}$/,SEAT=/^[A-Za-z0-9 ._-]{1,16}$/;
-const MAP_STATUSES=['verified','provider-reconciled','count-agreement','map-only'];
+const MAP_STATUSES=['verified','provider-reconciled','count-agreement','map-only','drawn-seats'];
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 
 export function validateBlockedSeats(list){

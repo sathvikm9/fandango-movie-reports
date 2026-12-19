@@ -5,7 +5,7 @@ export function totals(data){
   const seats=known.reduce((a,r)=>a+r.capacity,0),booked=known.reduce((a,r)=>a+r.booked,0);
   return {theaters:data.theaters.length,shows:data.theaters.reduce((n,t)=>n+t.shows.length,0),knownMaps:known.length,unknownMaps:data.mode==='seats'?data.records.length-known.length:null,capacity:seats||null,booked:known.length?booked:null,occupancy:seats?booked/seats*100:null,grossCents:known.some(r=>r.grossCents!==null)?known.reduce((n,r)=>n+(r.grossCents??0),0):null,unpricedMaps:known.filter(r=>r.grossCents===null).length,countAgreementMaps:known.filter(r=>r.status==='count-agreement').length,unmappedCapacity:known.reduce((n,r)=>n+(r.unmappedCapacity??0),0),bookedRaw:known.length?known.reduce((a,r)=>a+(r.blockedSeatBase?.booked??r.booked),0):null,blockedSeatsRemoved:known.reduce((n,r)=>n+(r.blockedSeatsRemovedCount??0),0)};
 }
-const knownStatus=['verified','provider-reconciled','count-agreement','map-only','soldout-estimate'];
+const knownStatus=['verified','provider-reconciled','count-agreement','map-only','drawn-seats','soldout-estimate'];
 export function formatTotals(data){
   const index=new Map(data.records.map(r=>[r.theaterId+':'+r.showId,r])),groups=new Map();
   for(const t of data.theaters)for(const s of t.shows){

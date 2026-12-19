@@ -19,7 +19,7 @@ test('explicit non-sale seats are excluded only once',()=>{
   assert.equal(r.booked,15);assert.equal(r.blocked,2);assert.equal(r.capacity,97);assert.equal(r.grossCents,32475);
 });
 test('availability disagreement or incomplete capacity cannot contribute sales/gross',()=>{
-  for(const override of [{reportedAvailable:54},{reportedTotal:300},{reportedTotal:null},{reportedAvailable:null}]){
+  for(const override of [{reportedAvailable:54},{reportedTotal:300,reportedAvailable:54},{reportedTotal:null},{reportedAvailable:null}]){
     const r=reconcileRecord({...base,...override});assert.equal(r.status,'unknown');assert.equal(r.reason,'counting-discrepancy');assert.equal(r.grossCents,null);assert.equal(r.booked,null);assert.equal(r.rawMap.reserved,224);
   }
 });
@@ -72,4 +72,23 @@ test('saved-report recalculation retains source check time and never requests so
   const r=recalculateReport(d,()=>Date.parse('2026-12-18T18:00:00Z'));
   assert.equal(r.checkedAt,d.checkedAt);assert.equal(r.recalculatedAt,'2026-12-18T18:00:00.000Z');assert.equal(r.records[0].booked,223);
   assert.equal(totals(r).booked,223);assert.equal(totals(r).grossCents,482795);assert.ok(reports(r).html.includes('provider-reconciled'));
+});
+
+test('drawn-seats: Fandango available matches the drawn map, total also counts undrawn unavailable seats (KING examples)',()=>{
+  const rec=(total,avail,positions,open,reserved,nonSale,price=1500)=>({...base,mappedTotal:positions,reportedTotal:total,reportedAvailable:avail,capacity:positions,available:open,booked:reserved,blocked:nonSale,priceCents:price,grossCents:reserved*price});
+  const southBarrington=reconcileRecord(rec(137,99,136,99,37,0));
+  assert.equal(southBarrington.status,'drawn-seats');assert.equal(southBarrington.booked,37);assert.equal(southBarrington.capacity,136);assert.equal(southBarrington.available,99);
+  assert.equal(southBarrington.unmappedCapacity,1);assert.equal(southBarrington.grossCents,37*1500);assert.ok(southBarrington.warnings[0].includes('1 seat(s) not drawn'));
+  const hooky=reconcileRecord(rec(78,36,63,36,12,15));
+  assert.equal(hooky.status,'drawn-seats');assert.equal(hooky.booked,12);assert.equal(hooky.blocked,15,'explicit not-for-sale seats are never booked');assert.equal(hooky.unmappedCapacity,15);
+  const cineplanet=reconcileRecord(rec(50,41,41,41,0,0));
+  assert.equal(cineplanet.status,'drawn-seats');assert.equal(cineplanet.booked,0);assert.equal(cineplanet.grossCents,0);assert.equal(cineplanet.unmappedCapacity,9);
+  assert.equal(reconcileRecord(rec(144,102,120,102,18,0)).booked,18,'LOOK Tysons');
+  // Real conflicts stay unknown (Maya Chino, Apple Westbrook, AMC Irving Mall).
+  for(const conflict of [rec(165,147,149,143,0,6),rec(41,39,38,36,1,1),rec(60,55,60,52,4,4)]){const r=reconcileRecord(conflict);assert.equal(r.status,'unknown');assert.equal(r.booked,null);}
+  // A saved unresolved record from before this rule is recovered on recalculation.
+  const saved={...base,countingVersion:3,status:'unknown',reason:'counting-discrepancy',booked:null,capacity:null,grossCents:null,reportedTotal:137,reportedAvailable:99,rawMap:{positions:136,available:99,reserved:37,explicitNonSale:0,grossCents:37*1500}};
+  const upgraded=recalculateReport({version:1,theaters:[],records:[saved]}).records[0];
+  assert.equal(upgraded.status,'drawn-seats');assert.equal(upgraded.booked,37);
+  assert.equal(mergeHistory(null,{movieId:base.movieId,date:base.date,records:[upgraded]}).records.length,0,'not used as sold-out capacity history');
 });

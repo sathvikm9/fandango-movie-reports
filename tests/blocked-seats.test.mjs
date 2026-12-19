@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {countSeats,soldOutFallback} from '../src/seats.mjs';
-import {validateBlockedSeats,applyBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from '../src/blocked-seats.mjs';
+import {validateBlockedSeats,applyBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats,unblockedSeats,withoutSeats,watchFor,removeFromList,formatBlockedSeatsFile} from '../src/blocked-seats.mjs';
 import {reports} from '../src/report.mjs';
 import {validateReport,makeRows,summarize} from '../web/core.mjs';
 
@@ -102,4 +102,46 @@ test('reports show screen, raw and adjusted booked, removed seats and suggestion
   const viewer=validateReport(data),rows=makeRows(viewer);
   assert.equal(summarize(rows).booked,4,'the website uses the adjusted count');
   assert.equal(rows[0].record.screen,'2');assert.equal(rows[0].record.bookedRaw,3);assert.deepEqual(rows[0].record.blockedSeats,['A1','C3']);
+});
+
+test('scans record the exact status of listed seats on that screen only',()=>{
+  const watch=watchFor(list);
+  const r=countSeats(map(['A1']),'aavbq',screen=>watch('aavbq',screen));
+  assert.deepEqual(r.listedSeatStatus,{A1:'R',C3:'A'});
+  assert.equal(countSeats(map(['A1'],{screen:5}),'aavbq',screen=>watch('aavbq',screen)).listedSeatStatus,undefined,'other screens are not watched');
+  const gone=map(['A1']);gone.seats=gone.seats.filter(x=>x.id!=='C3');gone.totalSeatCount--;gone.totalAvailableSeatCount--;
+  assert.equal(countSeats(gone,'aavbq',screen=>watch('aavbq',screen)).listedSeatStatus.C3,'missing');
+});
+
+test('a listed seat seen available anywhere on its screen stops being removed in every show of that scan',()=>{
+  const watch=screen=>watchFor(list)('aavbq',screen);
+  const theaters=[{id:'aavbq',name:'Cinemark Bistro Charlotte',shows:[]}];
+  const records=[['A1','C3'],['A1'],['A1','C3','D4']].map((ids,i)=>({...record([]),...countSeats(map(ids),'aavbq',watch),showId:'s'+i,checkedAt:`2026-12-19T0${i}:00:00Z`}));
+  const freed=unblockedSeats(records,list);
+  assert.deepEqual(freed.map(u=>[u.theaterId,u.screen,u.seat,u.showId]),[['aavbq','2','C3','s1']]);
+  const data=applyBlockedSeatsToReport({theaters,records},list);
+  assert.deepEqual(data.records.map(r=>r.booked),[1,0,2],'C3 counts as booked again; A1 is still removed');
+  assert.deepEqual(data.blockedSeats.unblocked.map(u=>u.seat),['C3']);
+  assert.ok(data.records[1].warnings.some(w=>w.includes('C3')&&w.includes('was available')));
+  assert.ok(!data.records[0].warnings?.some(w=>w.includes('was available')));
+});
+
+test('O/X listed seats are not flagged; only a seat missing from the map needs review',()=>{
+  const watch=screen=>watchFor(list)('aavbq',screen);
+  const x=map(['A1']);x.seats.find(s=>s.id==='C3').status='X';x.totalSeatCount=20;x.totalAvailableSeatCount=18;
+  const r=applyBlockedSeats({...record([]),...countSeats(x,'aavbq',watch)},list);
+  assert.deepEqual(r.blockedSeatsNotReserved,[]);assert.equal(r.booked,0);
+});
+
+test('freed seats leave the list file exactly, keep its layout, and stay out via the backup until the file changes',()=>{
+  const file=JSON.parse(fs.readFileSync(new URL('../data/blocked-seats.json',import.meta.url),'utf8'));
+  assert.equal(formatBlockedSeatsFile(file),fs.readFileSync(new URL('../data/blocked-seats.json',import.meta.url),'utf8'),'formatter reproduces the file');
+  const updated=removeFromList(file,[{theaterId:'aavbq',screen:'2',seat:'F7'},{theaterId:'aaxbv',screen:'3',seat:'A10'}]);
+  assert.deepEqual(updated.screens.find(e=>e.theaterId==='aavbq').seats,['A6','J11']);
+  assert.equal(updated.screens.find(e=>e.theaterId==='aaxbv'),undefined,'an entry with no seats left is dropped');
+  assert.equal(updated.screens.length,file.screens.length-1);
+  validateBlockedSeats(JSON.parse(formatBlockedSeatsFile(updated)));
+  const effective=withoutSeats(validateBlockedSeats(file),[{theaterId:'aavbq',screen:'2',seat:'F7'}]);
+  assert.deepEqual([...effective.get('aavbq|2').seats],['A6','J11']);
+  assert.deepEqual([...validateBlockedSeats(file).get('aavbq|2').seats],['A6','F7','J11'],'the original index is not mutated');
 });

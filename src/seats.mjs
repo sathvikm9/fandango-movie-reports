@@ -10,7 +10,7 @@ function price(area){
   const rates=[...new Set((adult.length?adult:tickets).map(t=>Math.round(Number(t.price)*100)))];
   return rates.length===1&&int(rates[0])&&rates[0]<=100000?rates[0]:null;
 }
-export function countSeats(raw,theaterId){
+export function countSeats(raw,theaterId,watch=null){
   if(String(raw?.tmsId).toLowerCase()!==theaterId.toLowerCase()||!Array.isArray(raw?.seats)||!raw.seats.length)throw Error('Seat-map identity or inventory missing');
   const positions=new Set(),groups={},reservedSeats=[];let open=0,booked=0,nonSale=0,gross=0,priced=0,labelled=true;const rates=new Set();
   for(const s of raw.seats){
@@ -29,7 +29,11 @@ export function countSeats(raw,theaterId){
   }
   const mappedTotal=positions.size,reportedTotal=raw.totalSeatCount,reportedAvailable=raw.totalAvailableSeatCount;
   const providerValid=int(reportedTotal)&&reportedTotal>0&&int(reportedAvailable)&&reportedAvailable<=reportedTotal;
-  return reconcileRecord({status:'map-derived',capacity:mappedTotal,available:open,booked,blocked:nonSale,mappedTotal,reportedTotal:providerValid?reportedTotal:null,reportedAvailable:providerValid?reportedAvailable:null,groups,priceCents:rates.size===1&&![...rates].includes(null)?[...rates][0]:null,grossCents:priced===booked?gross:null,currency:'USD',screen:screenOf(raw),reservedSeats:labelled&&new Set(reservedSeats.map(x=>x[0])).size===reservedSeats.length?reservedSeats:null});
+  // Exact status of the owner's listed seats on this screen, so a seat that became available can leave the list.
+  const watched=typeof watch==='function'?watch(screenOf(raw)):null;
+  let listedSeatStatus;
+  if(watched?.size){const status=new Map();for(const s of raw.seats)if(typeof s.id==='string'&&!status.has(s.id))status.set(s.id,s.status);listedSeatStatus=Object.fromEntries([...watched].map(id=>[id,status.get(id)??'missing']));}
+  return reconcileRecord({...(listedSeatStatus?{listedSeatStatus}:{}),status:'map-derived',capacity:mappedTotal,available:open,booked,blocked:nonSale,mappedTotal,reportedTotal:providerValid?reportedTotal:null,reportedAvailable:providerValid?reportedAvailable:null,groups,priceCents:rates.size===1&&![...rates].includes(null)?[...rates][0]:null,grossCents:priced===booked?gross:null,currency:'USD',screen:screenOf(raw),reservedSeats:labelled&&new Set(reservedSeats.map(x=>x[0])).size===reservedSeats.length?reservedSeats:null});
 }
 export function soldOutFallback(previous,identity){
   if(!previous||previous.movieId!==identity.movieId||previous.date!==identity.date)return null;

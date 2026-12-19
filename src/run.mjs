@@ -8,7 +8,9 @@ import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
 import {recalculateReport} from './seat-policy.mjs';
 import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
-import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from './blocked-seats.mjs';
+import os from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats,withoutSeats,watchFor,removeFromList,formatBlockedSeatsFile} from './blocked-seats.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -26,14 +28,16 @@ let lastPublish=0;
 function blockedSummary(data,summary){
   const removed=summary.blockedSeatsRemoved?`Blocked-seats list: ${summary.blockedSeatsRemoved} listed seat(s) removed from booked/held (raw ${summary.bookedRaw}, adjusted ${summary.booked}).\n\n`:'';
   const s=data.blockedSeatSuggestions??[];
-  if(!s.length)return removed;
+  const u=data.blockedSeats?.unblocked??[];
+  const freed=u.length?`### Seats no longer blocked\nSeen available, so no longer removed: ${u.map(x=>`${x.theater||x.theaterId} screen ${x.screen} ${x.seat}`).join('; ')}. List: ${data.blockedSeats.listUpdate}.\n\n`:'';
+  if(!s.length)return removed+freed;
   const lines=s.map(x=>JSON.stringify({theaterId:x.theaterId,theater:x.theater,screen:x.screen,seats:x.seats}));
-  return `${removed}### Possible blocked seats (not applied)\nSeats reserved in every show on one screen (${s.length} screen(s)). Check them; copy real ones into data/blocked-seats.json:\n\n\`\`\`json\n${lines.join(',\n')}\n\`\`\`\n\n`;
+  return `${removed}${freed}### Possible blocked seats (not applied)\nSeats reserved in every show on one screen (${s.length} screen(s)). Check them; copy real ones into data/blocked-seats.json:\n\n\`\`\`json\n${lines.join(',\n')}\n\`\`\`\n\n`;
 }
 function persist(force=false){
   if(process.env.PUBLISH_DATA!=='true'||!force&&Date.now()-lastPublish<60000)return;
   if(!fs.existsSync(path.join(root,'.git')))throw Error('Publication requires the separate data branch checkout');
-  runGit(['add','movies','source-pause.json',...(fs.existsSync(path.join(root,'history-index.json'))?['history-index.json']:[])]);
+  runGit(['add','movies','source-pause.json',...['history-index.json','blocked-seats-unblocked.json'].filter(f=>fs.existsSync(path.join(root,f)))]);
   if(runGit(['status','--porcelain']).trim()){
     runGit(['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m',`Report ${movieId} ${date}: checkpoint/publication`]);
     runGit(['push','origin','HEAD:data']);
@@ -51,7 +55,34 @@ const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
 // Owner-audited blocked seats (theatre + screen + seat labels). A broken file stops the run before any request.
-const blockedIndex=validateBlockedSeats(load(new URL('../data/blocked-seats.json',import.meta.url))??{version:1,screens:[]});
+const fileIndex=validateBlockedSeats(load(new URL('../data/blocked-seats.json',import.meta.url))??{version:1,screens:[]});
+// Seats already seen available stay out even if this checkout's copy of the list still has them
+// (matrix jobs share the dispatch commit, or the list commit to main failed).
+const unblockedFile=path.join(root,'blocked-seats-unblocked.json');
+const pendingSaved=load(unblockedFile)?.seats??[];
+const pending=pendingSaved.filter(u=>typeof u?.theaterId==='string'&&typeof u.screen==='string'&&typeof u.seat==='string'&&fileIndex.get(`${u.theaterId}|${u.screen}`)?.seats.has(u.seat));
+const blockedIndex=withoutSeats(fileIndex,pending);
+function removeSeatsOnMain(seats){
+  if(process.env.PUBLISH_DATA!=='true'||process.env.GITHUB_ACTIONS!=='true')return 'not attempted (local run)';
+  const repo=path.resolve(fileURLToPath(new URL('..',import.meta.url))),tree=fs.mkdtempSync(path.join(os.tmpdir(),'blocked-list-'));
+  const git=(args,cwd=repo)=>execFileSync('git',args,{cwd,stdio:'pipe',timeout:60000}).toString();
+  try{
+    for(let attempt=1;attempt<=2;attempt++){
+      git(['fetch','-q','--depth','1','origin','main']);
+      try{git(['worktree','remove','--force',tree]);}catch{}
+      git(['worktree','add','-q','--detach',tree,'FETCH_HEAD']);
+      const file=path.join(tree,'data','blocked-seats.json'),latest=JSON.parse(fs.readFileSync(file,'utf8'));
+      validateBlockedSeats(latest);
+      const updated=removeFromList(latest,seats);
+      if(JSON.stringify(updated)===JSON.stringify(latest))return 'already removed from data/blocked-seats.json';
+      validateBlockedSeats(updated);fs.writeFileSync(file,formatBlockedSeatsFile(updated));
+      git(['add','data/blocked-seats.json'],tree);
+      git(['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-q','-m',`Blocked seats: remove ${seats.map(u=>`${u.theater||u.theaterId} screen ${u.screen} ${u.seat}`).join('; ')} (seen available)`],tree);
+      try{git(['push','-q','origin','HEAD:main'],tree);return 'removed from data/blocked-seats.json on main';}catch(error){if(attempt===2)throw error;}
+    }
+  }catch(error){return `could not update data/blocked-seats.json (${String(error.stderr||error.message).trim().split('\n').pop()}); the seats stay excluded via the data branch; delete them from the file by hand`;}
+  finally{try{git(['worktree','remove','--force',tree]);}catch{}fs.rmSync(tree,{recursive:true,force:true});}
+}
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
 const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
 let checkpoint=!recalculateOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
@@ -62,10 +93,14 @@ if(!recalculateOnly){
 }
 let saves=0;
 try{
-  const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
+  const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,watchSeats:watchFor(blockedIndex),retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
   if(result.complete){
     const data=applyBlockedSeatsToReport(result.data,blockedIndex);
     data.blockedSeatSuggestions=suggestBlockedSeats(data,blockedIndex);
+    const unblocked=data.blockedSeats.unblocked;
+    const merged=new Map([...pending,...unblocked].map(u=>[`${u.theaterId}|${u.screen}|${u.seat}`,u]));
+    if(unblocked.length||pending.length!==pendingSaved.length)write(unblockedFile,{version:1,seats:[...merged.values()]});
+    data.blockedSeats.listUpdate=unblocked.length?removeSeatsOnMain(unblocked):null;
     if(movieTitle||previous?.movieTitle)data.movieTitle=movieTitle??previous.movieTitle;
     // Never replace readable completed seat data with an all-failed map batch.
     if(!recalculateOnly&&data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');

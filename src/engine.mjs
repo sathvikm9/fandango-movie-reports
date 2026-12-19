@@ -28,7 +28,7 @@ export function resumeFailedDiscovery(c){
 export function retryableSeatRecord(record){return record?.status==='unknown'&&!['sold-out','no-seat-map-hash'].includes(record.reason);}
 // Third attempt: every map still unknown after the second, except general admission, which has no assigned seat map.
 export function finalRetryableSeatRecord(record){return retryableSeatRecord(record)&&record.reason!=='general-admission';}
-export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>new Promise(r=>setTimeout(r,ms)),retryDelayMs=0,budgetMs=40*60000}={}){
+export async function scan(checkpoint,{get,save,previous,watchSeats=null,now=Date.now,pause=ms=>new Promise(r=>setTimeout(r,ms)),retryDelayMs=0,budgetMs=40*60000}={}){
   const c=checkpoint,deadline=now()+budgetMs;
   c.records=c.records.map(reconcileRecord);
   const checkpointSave=async()=>{c.updatedAt=new Date(now()).toISOString();await save(c);};
@@ -52,7 +52,7 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>
         const fallback=res.error==='sold-out'?soldOutFallback(previous,identity):null;
         return {...base,checkedAt,...(fallback??{status:'unknown',reason:res.error})};
       }
-      return {...base,checkedAt,...countSeats(res.body,job.theaterId)};
+      return {...base,checkedAt,...countSeats(res.body,job.theaterId,watchSeats?screen=>watchSeats(job.theaterId,screen):null)};
     }catch(e){if(e instanceof Restricted)throw e;return {...base,checkedAt:new Date(now()).toISOString(),status:'unknown',reason:e.message};}
   };
   try{
@@ -65,7 +65,7 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>
     if(c.stage==='discovery'){
       if(!c.discoveryRetried&&c.discoveryErrors.length){
         c.queue.push(...c.discoveryErrors.map(({error,...task})=>task));c.discoveryErrors=[];c.discoveryRetried=true;
-        await checkpointSave();return scan(c,{get,save,previous,now,pause,retryDelayMs,budgetMs:Math.max(0,deadline-now())});
+        await checkpointSave();return scan(c,{get,save,previous,watchSeats,now,pause,retryDelayMs,budgetMs:Math.max(0,deadline-now())});
       }
       if(c.discoveryErrors.length)throw Error(`${c.discoveryErrors.length} discovery requests failed after retry; previous completed report retained`);
       c.stage=c.mode==='showtimes'?'complete':'seats';await checkpointSave();

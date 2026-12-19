@@ -39,7 +39,8 @@ export function applyBlockedSeats(input,index){
   }else if(MAP_STATUSES.includes(record.status)&&Array.isArray(record.reservedSeats)){
     const reservedIds=new Set(record.reservedSeats.map(seat=>seat[0]));
     const listed=record.reservedSeats.filter(seat=>entry.seats.has(seat[0]));
-    notReserved=[...entry.seats].filter(id=>!reservedIds.has(id));
+    const known=record.listedSeatStatus&&typeof record.listedSeatStatus==='object'?record.listedSeatStatus:null;
+    notReserved=[...entry.seats].filter(id=>!reservedIds.has(id)&&(!known||known[id]==='missing'));
     removedSeats=listed.map(seat=>seat[0]);
     // Provider reconciliation may already have removed some unidentified R positions; never remove twice.
     removed=record.status==='provider-reconciled'?Math.max(0,listed.length-(record.excludedReservedPositions??0)):listed.length;
@@ -57,9 +58,48 @@ export function applyBlockedSeats(input,index){
     blockedSeatBase:saved,blockedSeatsRemoved:removedSeats,blockedSeatsRemovedCount:removed,blockedSeatsGrossCents:removed?removedGross:0,blockedSeatsNotReserved:notReserved};
 }
 
+// Owner rule: a listed seat seen available (A/H) in any show on its screen is no longer blocked.
+export function unblockedSeats(records,index){
+  const found=new Map();
+  for(const r of records){
+    const entry=typeof r.screen==='string'?index?.get(`${r.theaterId}|${r.screen}`):null;
+    if(!entry||!r.listedSeatStatus||typeof r.listedSeatStatus!=='object')continue;
+    for(const [seat,status] of Object.entries(r.listedSeatStatus)){
+      if(!entry.seats.has(seat)||!['A','H'].includes(status))continue;
+      const key=`${r.theaterId}|${r.screen}|${seat}`,old=found.get(key);
+      if(!old||Date.parse(r.checkedAt)<Date.parse(old.seenAvailableAt))found.set(key,{theaterId:r.theaterId,theater:entry.theater,screen:r.screen,seat,seenAvailableAt:r.checkedAt,movieId:r.movieId,date:r.date,showId:r.showId});
+    }
+  }
+  return [...found.values()].sort((a,b)=>a.theaterId.localeCompare(b.theaterId)||a.screen.localeCompare(b.screen,'en',{numeric:true})||a.seat.localeCompare(b.seat,'en',{numeric:true}));
+}
+export function withoutSeats(index,removals){
+  const out=new Map([...(index??new Map())].map(([k,e])=>[k,{...e,seats:new Set(e.seats)}]));
+  for(const r of removals){const k=`${r.theaterId}|${r.screen}`,e=out.get(k);if(!e)continue;e.seats.delete(r.seat);if(!e.seats.size)out.delete(k);}
+  return out;
+}
+export const watchFor=index=>(theaterId,screen)=>typeof screen==='string'?index?.get(`${String(theaterId).toLowerCase()}|${screen}`)?.seats??null:null;
 export function applyBlockedSeatsToReport(data,index){
-  const records=data.records.map(record=>applyBlockedSeats(record,index));
-  return {...data,records,blockedSeats:{listedScreens:index?.size??0,removedSeats:records.reduce((n,r)=>n+(r.blockedSeatsRemovedCount??0),0)}};
+  const unblocked=unblockedSeats(data.records,index),effective=withoutSeats(index,unblocked);
+  const seen=new Map(unblocked.map(u=>[`${u.theaterId}|${u.screen}|${u.seat}`,u]));
+  const records=data.records.map(record=>{
+    const r=applyBlockedSeats(record,effective);
+    const hits=Object.entries(record.listedSeatStatus??{}).filter(([seat,status])=>['A','H'].includes(status)&&seen.has(`${record.theaterId}|${record.screen}|${seat}`)).map(([seat])=>seat);
+    return hits.length?{...r,warnings:[...(r.warnings??[]),`Blocked-seats list: ${hits.join(', ')} on screen ${record.screen} was available in this show, so it is no longer treated as blocked and was removed from the list`]}:r;
+  });
+  return {...data,records,blockedSeats:{listedScreens:effective.size,removedSeats:records.reduce((n,r)=>n+(r.blockedSeatsRemovedCount??0),0),unblocked}};
+}
+// Rewrites the owner's list without the given seats; an entry left with no seats is dropped. One entry per line.
+export function removeFromList(list,removals){
+  const drop=new Set(removals.map(r=>`${r.theaterId}|${r.screen}|${r.seat}`));
+  const screens=list.screens.map(e=>({...e,seats:e.seats.filter(seat=>!drop.has(`${String(e.theaterId).trim().toLowerCase()}|${String(e.screen).trim()}|${seat}`))})).filter(e=>e.seats.length);
+  return {...list,screens};
+}
+export function formatBlockedSeatsFile(list){
+  const {screens,...rest}=list;
+  const head=Object.entries(rest).map(([k,v])=>`  ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n');
+  const text=`{\n${head}\n  "screens": [\n${screens.map(e=>'    '+JSON.stringify(e).replace(/","/g,'", "').replace(/":/g,'": ').replace(/,"/g,', "')).join(',\n')}\n  ]\n}\n`;
+  // The compact layout must never change content; otherwise fall back to plain JSON.
+  return JSON.stringify(JSON.parse(text))===JSON.stringify(list)?text:JSON.stringify(list,null,2)+'\n';
 }
 
 // Suggestions only, never applied: seats R in every show on one screen (3+ shows), while every one

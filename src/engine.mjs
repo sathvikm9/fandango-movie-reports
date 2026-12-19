@@ -45,8 +45,9 @@ export function seatFetcher({movieId,date,get,previous,now=Date.now}){
     }catch(e){if(e instanceof Restricted)throw e;return {...base,checkedAt:new Date(now()).toISOString(),status:'unknown',reason:e.message};}
   };
 }
-// Unresolved shows worth asking again; general admission and shows without a seat-map link never have a map.
-export const recheckableRecord=r=>r?.status==='unknown'&&!['general-admission','no-seat-map-hash'].includes(r.reason);
+// Shows worth asking again: unresolved ones (never general admission or shows without a seat-map link, which have no map)
+// and map-only ones, which were counted without Fandango's totals and may now verify.
+export const recheckableRecord=r=>r?.status==='map-only'||r?.status==='unknown'&&!['general-admission','no-seat-map-hash'].includes(r.reason);
 // Re-fetch only the unresolved shows of a completed report. A recovered show gets its own new checkedAt;
 // a show still unresolved keeps its earlier evidence and notes the recheck. Theatres and other shows are untouched.
 export async function recheckUnresolved(data,{get,previous,now=Date.now,save=async()=>{}}={}){
@@ -58,8 +59,9 @@ export async function recheckUnresolved(data,{get,previous,now=Date.now,save=asy
     if(!recheckableRecord(prior)||!job)continue;
     attempted++;
     const fresh=await fetchSeat(job);
-    if(fresh.status!=='unknown'){records[i]=fresh;recovered++;}
-    else records[i]=prior.rawMap&&!fresh.rawMap?{...prior,recheckedAt:fresh.checkedAt,recheckReason:fresh.reason}:{...fresh,recheckedAt:fresh.checkedAt};
+    if(fresh.status!=='unknown'){records[i]=fresh;if(prior.status==='unknown'||fresh.status!=='map-only')recovered++;}
+    // Never trade a counted show or earlier map evidence for a worse answer.
+    else records[i]=prior.status!=='unknown'||prior.rawMap&&!fresh.rawMap?{...prior,recheckedAt:fresh.checkedAt,recheckReason:fresh.reason}:{...fresh,recheckedAt:fresh.checkedAt};
     await save({attempted,recovered,total:records.filter(recheckableRecord).length});
   }
   return {...data,countingVersion:COUNTING_VERSION,recheckedAt:new Date(now()).toISOString(),records,coverage:{...data.coverage,recheck:{attempted,recovered}}};

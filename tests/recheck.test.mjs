@@ -19,6 +19,8 @@ test('recheck asks again only for unresolved shows, never general admission or s
   assert.equal(recheckableRecord({status:'unknown',reason:'general-admission'}),false);
   assert.equal(recheckableRecord({status:'unknown',reason:'no-seat-map-hash'}),false);
   assert.equal(recheckableRecord({status:'verified'}),false);
+  assert.equal(recheckableRecord({status:'map-only'}),true,'map-only may now verify');
+  assert.equal(recheckableRecord({status:'drawn-seats'}),false);
 });
 
 test('recovered shows replace the old record with their own check time; failures keep earlier evidence',async()=>{
@@ -65,4 +67,12 @@ test('history labels rechecked reports and keeps the newest correction',()=>{
 test('Fandango PosCommunicationError is reported as a theatre system error',async()=>{
   const get=sourceClient({pause:async()=>{},fetchImpl:async()=>new Response(JSON.stringify([{id:'PosCommunicationError'}]),{status:500})});
   assert.deepEqual(await get('https://www.fandango.com/napi/seatMap/v2-x'),{error:'theatre-system-error'});
+});
+
+test('a map-only show is re-asked: it becomes verified when totals return, and is kept if the new answer is worse',async()=>{
+  const orange=record('v2-orange',{status:'unknown',reason:'counting-discrepancy',capacity:null,booked:null,grossCents:null,available:1,mappedTotal:3,reportedTotal:null,reportedAvailable:null,priceCents:1425,currency:'USD',rawMap:{positions:3,available:1,reserved:2,explicitNonSale:0,grossCents:2850}});
+  const verified=await recheckUnresolved(report([orange]),{get:async()=>({body:map(['R','R','A'])})});
+  assert.equal(verified.records[0].status,'verified');assert.equal(verified.records[0].booked,2);assert.deepEqual(verified.coverage.recheck,{attempted:1,recovered:1});
+  const failed=await recheckUnresolved(report([orange]),{get:async()=>({error:'theatre-system-error'})});
+  assert.equal(failed.records[0].status,'map-only');assert.equal(failed.records[0].booked,2);assert.equal(failed.records[0].recheckReason,'theatre-system-error');
 });

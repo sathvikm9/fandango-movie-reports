@@ -10,6 +10,21 @@
     {"theaterId": "aacbr", "theater": "Cinemark Tinseltown Grapevine and XD", "screen": "6", "seats": ["B5"], "note": "R in all 4 Jan 11 2027 shows; checked 2026-12-19"},
     {"theaterId": "aaxpt", "theater": "Cinemark Roanoke and XD", "screen": "5", "seats": ["E7"], "note": "R in all 4 Jan 11 2027 shows on screen 5 (not on screen 10); checked 2026-12-19"},
     {"theaterId": "aaywe", "theater": "Cinemark Roseville Galleria Mall and XD", "screen": "6", "seats": ["E13"], "note": "R in all 8 shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"},
-    {"theaterId": "aaxvg", "theater": "Cinemark Southland Mall and XD", "screen": "12", "seats": ["G3"], "note": "R in all 3 Jan 11 2027 shows; owner confirmed 2026-12-19"}
+    {"theaterId": "aaxvg", "theater": "Cinemark Southland Mall and XD", "screen": "12", "seats": ["G3"], "note": "R in all 3 Jan 11 2027 shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aaipu", "theater": "Cinemark Beaumont 15 and XD", "screen": "6", "seats": ["E4"], "note": "R in all 3 Kaaka (Jan 12 2027) shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aaouv", "theater": "Cinemark Bistro Boca Raton and XD", "screen": "5", "seats": ["F5"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbz", "theater": "Cinemark Central Plano", "screen": "4", "seats": ["E9"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aatxc", "theater": "Cinemark Cielo Vista Mall 14 and XD", "screen": "8", "seats": ["B17"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbt", "theater": "Cinemark Dallas XD and IMAX", "screen": "3", "seats": ["A11"], "note": "R in all 4 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbv", "theater": "Cinemark Grand Prairie", "screen": "7", "seats": ["E10"], "note": "R in all 4 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aaiti", "theater": "Cinemark Tinseltown Fayetteville 17 and XD", "screen": "15", "seats": ["A2"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbr", "theater": "Cinemark Tinseltown Grapevine and XD", "screen": "2", "seats": ["A9"], "note": "R in all 4 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbr", "theater": "Cinemark Tinseltown Grapevine and XD", "screen": "5", "seats": ["B26", "L3", "L4", "L6", "L7", "L9", "L10", "L29"], "note": "Includes reserved wheelchair/companion seats in row L; R in all 4 Kaaka shows; owner confirmed from seat map 2026-12-19"},
+    {"theaterId": "aacjt", "theater": "Cinemark Western Hills 14", "screen": "11", "seats": ["C8"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aatsy", "theater": "Cinemark Wichita Falls 14", "screen": "12", "seats": ["B1"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aangb", "theater": "Cinemark Century El Con 20 and XD", "screen": "17", "seats": ["A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"], "note": "Rows A-B block; R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aavky", "theater": "Cinemark Huntington Mall", "screen": "8", "seats": ["A1", "A2", "A3", "A4", "A5", "F7"], "note": "R in all 3 Kaaka shows; owner confirmed 2026-12-19"},
+    {"theaterId": "aagno", "theater": "Cinemark Movies 16", "screen": "8", "seats": ["F1", "F9"], "note": "R in all 3 Kaaka shows on screen 8; owner confirmed F1, F9 verified 2026-12-19"},
+    {"theaterId": "aagno", "theater": "Cinemark Movies 16", "screen": "2", "seats": ["F1"], "note": "Owner confirmed; seen in 1 Kaaka show on screen 2 (8:30 PM) 2026-12-19"}
   ]
 }

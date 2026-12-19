@@ -26,3 +26,11 @@ body.has-report .history-panel h2{font-size:23px}
 @media(max-width:900px){.history-panel{grid-template-columns:1fr;gap:15px}}
 @media(max-width:650px){.history-panel{padding:17px;gap:12px}.history-panel h2{font-size:23px}.history-controls{align-items:stretch;flex-direction:column}.history-controls .button{align-self:flex-start}body.has-report .history-panel{padding:16px}}
 @media print{.history-panel{display:none!important}}
+.growth .compare-field{max-width:360px;margin:0 0 18px}
+.growth-metrics{grid-template-columns:1.4fr 1fr 1fr 1fr}
+.growth-note{font-size:12px;opacity:.8;max-width:900px}
+.growth h3{margin:26px 0 10px}
+.change-up{color:#1f7a4d}
+.change-down{color:#b3402a}
+.error-text{color:#b3402a}
+@media(max-width:650px){.growth-metrics{grid-template-columns:1fr 1fr}}

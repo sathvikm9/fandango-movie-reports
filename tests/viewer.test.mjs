@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {deflateRawSync,createInflateRaw} from 'node:zlib';
 import {Transform} from 'node:stream';
-import {validateReport,makeRows,summarize,groupRows,safeBooking,toCSV,crc32,jsonFromZip} from '../web/core.mjs';
+import {validateReport,makeRows,summarize,groupRows,safeBooking,toCSV,crc32,jsonFromZip,comparisonCandidates,salesGrowth} from '../web/core.mjs';
 import {legacyFormat} from '../web/legacy-formats.mjs';
 function fixture(){return {version:1,movieId:'123456',date:'2027-01-12',mode:'seats',checkedAt:'2026-12-18T16:00:00Z',theaters:[{id:'a',name:'AMC Example',city:'Dallas',state:'TX',chain:'AMC',shows:[{id:'s',localDateTime:'2027-01-12T19:00:00-06:00',bookingUrl:'https://tickets.fandango.com/x?mid=123456'}]}],records:[{countingVersion:3,movieId:'123456',date:'2027-01-12',theaterId:'a',showId:'s',localDateTime:'2027-01-12T19:00:00-06:00',checkedAt:'2026-12-18T15:59:00Z',status:'verified',capacity:100,booked:60,available:40,grossCents:120000,currency:'USD'}]};}
 function zip(text,compress=false){const name=Buffer.from('latest.json'),data=Buffer.from(text),packed=compress?deflateRawSync(data):data;const local=Buffer.alloc(30);local.writeUInt32LE(0x04034b50);local.writeUInt16LE(compress?8:0,8);local.writeUInt32LE(crc32(data),14);local.writeUInt32LE(packed.length,18);local.writeUInt32LE(data.length,22);local.writeUInt16LE(name.length,26);const central=Buffer.alloc(46);central.writeUInt32LE(0x02014b50);central.writeUInt16LE(compress?8:0,10);central.writeUInt32LE(crc32(data),16);central.writeUInt32LE(packed.length,20);central.writeUInt32LE(data.length,24);central.writeUInt16LE(name.length,28);const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(central.length+name.length,12);end.writeUInt32LE(local.length+name.length+packed.length,16);const b=Buffer.concat([local,name,packed,central,name,end]);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}
@@ -51,4 +51,41 @@ test('reads stored and deflated ZIPs without executing archive HTML',async()=>{
 test('rejects malformed ZIP and corrupt checksums',async()=>{
   await assert.rejects(jsonFromZip(new ArrayBuffer(8)),/Invalid ZIP/);
   const archive=zip('hello');const bytes=new Uint8Array(archive);bytes[41]^=1;await assert.rejects(jsonFromZip(archive),/checksum/);
+});
+function growthScan(checkedAt,shows){
+  const theaters=[{id:'a',name:'AMC Example',city:'Dallas',state:'TX',chain:'AMC',shows:[]},{id:'b',name:'Cinemark XD',city:'Plano',state:'TX',chain:'Cinemark',shows:[]}],records=[];
+  for(const [theaterId,id,format,booked,gross] of shows){
+    const localDateTime='2027-01-12T19:00:00-06:00';theaters.find(t=>t.id===theaterId).shows.push({id,localDateTime,format});
+    records.push(booked===null?{countingVersion:3,movieId:'123456',date:'2027-01-12',theaterId,showId:id,localDateTime,checkedAt,status:'unknown',reason:'HTTP 500'}:{countingVersion:3,movieId:'123456',date:'2027-01-12',theaterId,showId:id,localDateTime,checkedAt,status:'verified',capacity:100,booked,available:100-booked,grossCents:gross,currency:'USD'});
+  }
+  return validateReport({version:1,movieId:'123456',date:'2027-01-12',mode:'seats',scope:'nationwide',checkedAt,theaters,records});
+}
+test('sales growth compares only shows known in both scans, by theatre and format',()=>{
+  const before=growthScan('2026-12-18T16:00:00Z',[['a','s1','Standard',10,20000],['a','s2','Standard',5,10000],['b','x1','XD',20,null],['b','x2','XD',null,null],['b','gone','XD',3,6000]]);
+  const after=growthScan('2026-12-18T22:00:00Z',[['a','s1','Standard',25,50000],['a','s2','Standard',4,8000],['b','x1','XD',50,90000],['b','x2','XD',30,60000],['b','new','XD',9,18000]]);
+  const g=salesGrowth(makeRows(after),before);
+  assert.deepEqual([g.total.shows,g.total.bookedBefore,g.total.bookedNow,g.total.bookedChange],[3,35,79,44]);
+  assert.equal(g.total.grossChange,28000,'x1 has no earlier price, so only s1 and s2 enter gross change');assert.equal(g.total.unpriced,1);
+  assert.deepEqual([g.newShows,g.removedShows,g.notComparable],[1,1,1]);
+  assert.deepEqual(g.theatres.map(x=>[x.name,x.bookedChange]),[['b',30],['a',14]]);
+  assert.deepEqual(g.formats.map(x=>[x.name,x.shows,x.bookedChange]),[['XD',1,30],['Standard',2,14]]);
+  assert.equal(g.previousCheckedAt,'2026-12-18T16:00:00Z');
+  const filtered=salesGrowth(makeRows(after).filter(r=>r.theater.id==='a'),before);
+  assert.deepEqual([filtered.total.bookedChange,filtered.removedShows,filtered.newShows],[14,0,0],'filters apply to both scans');
+});
+test('comparison candidates are earlier scans of the same movie/date/scope/mode only, newest first',()=>{
+  const active={movieId:'1',date:'2027-01-12',scope:'nationwide',mode:'seats',checkedAt:'2026-12-18T22:00:00Z'};
+  const base={movieId:'1',date:'2027-01-12',scope:'nationwide',mode:'seats'};
+  const options=[
+    {key:'self',...base,checkedAt:active.checkedAt},
+    {key:'later',...base,checkedAt:'2026-12-19T01:00:00Z'},
+    {key:'morning',...base,checkedAt:'2026-12-18T10:00:00Z',eventAt:'2026-12-18T10:00:00Z',kind:'scan'},
+    {key:'morning-rebuilt',...base,checkedAt:'2026-12-18T10:00:00Z',eventAt:'2026-12-18T12:00:00Z',kind:'recalculated'},
+    {key:'noon',...base,checkedAt:'2026-12-18T16:00:00Z'},
+    {key:'other-date',...base,date:'2027-01-11',checkedAt:'2026-12-18T09:00:00Z'},
+    {key:'pilot',...base,scope:'zips-abc',checkedAt:'2026-12-18T09:00:00Z'},
+    {key:'showtimes',...base,mode:'showtimes',checkedAt:'2026-12-18T09:00:00Z'},
+    {key:'other-movie',...base,movieId:'2',checkedAt:'2026-12-18T09:00:00Z'}];
+  assert.deepEqual(comparisonCandidates(active,'self',options).map(o=>o.key),['noon','morning-rebuilt']);
+  assert.deepEqual(comparisonCandidates({...active,checkedAt:'2026-12-18T10:00:00Z'},'x',options),[]);
 });

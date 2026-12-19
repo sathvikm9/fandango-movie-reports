@@ -81,3 +81,34 @@ export async function jsonFromZip(buffer){
   if(data.length!==m.size||crc32(data)!==m.crc)throw Error('ZIP data is damaged (size/checksum mismatch).');
   return new TextDecoder('utf-8',{fatal:true}).decode(data);
 }
+// Earlier scans of the same movie/date/scope/mode, newest first. One option per source check time:
+// a rebuilt (recalculated) copy of a scan replaces that scan, because it uses newer counting rules.
+export function comparisonCandidates(active,activeKey,options){
+  const before=Date.parse(active.checkedAt),best=new Map();
+  for(const option of options){
+    if(option.key===activeKey||option.movieId!==active.movieId||option.date!==active.date||option.scope!==active.scope||option.mode!==active.mode)continue;
+    const at=Date.parse(option.checkedAt);if(!Number.isFinite(at)||at>=before)continue;
+    const current=best.get(option.checkedAt);
+    if(!current||Date.parse(option.eventAt??option.checkedAt)>Date.parse(current.eventAt??current.checkedAt))best.set(option.checkedAt,option);
+  }
+  return [...best.values()].sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt));
+}
+// Change in booked/held seats and gross between an earlier report and the current rows.
+// Only shows with known counts in BOTH scans are compared, so unknown maps never look like sales or drops.
+export function salesGrowth(rows,previous){
+  const before=new Map(makeRows(previous).map(row=>[row.theater.id+':'+row.show.id,row]));
+  const current=new Set(rows.map(row=>row.theater.id+':'+row.show.id)),theatres=new Set(rows.map(row=>row.theater.id));
+  const compared=[];let newShows=0,notComparable=0;
+  for(const row of rows){
+    const prior=before.get(row.theater.id+':'+row.show.id);
+    if(!prior){newShows++;continue;}
+    const a=prior.record,b=row.record;
+    if(!a||!b||a.status==='unknown'||b.status==='unknown'){notComparable++;continue;}
+    const priced=a.grossCents!==null&&b.grossCents!==null;
+    compared.push({...row,bookedBefore:a.booked,bookedNow:b.booked,bookedChange:b.booked-a.booked,grossChange:priced?b.grossCents-a.grossCents:null});
+  }
+  const total=items=>{const priced=items.filter(x=>x.grossChange!==null);return {shows:items.length,bookedBefore:items.reduce((n,x)=>n+x.bookedBefore,0),bookedNow:items.reduce((n,x)=>n+x.bookedNow,0),bookedChange:items.reduce((n,x)=>n+x.bookedChange,0),grossChange:priced.length?priced.reduce((n,x)=>n+x.grossChange,0):null,unpriced:items.length-priced.length};};
+  const group=key=>{const map=new Map();for(const item of compared){const k=key(item);if(!map.has(k))map.set(k,[]);map.get(k).push(item);}return [...map].map(([name,items])=>({name,theater:items[0].theater,...total(items)})).sort((a,b)=>b.bookedChange-a.bookedChange||(b.grossChange??-Infinity)-(a.grossChange??-Infinity)||a.name.localeCompare(b.name));};
+  return {previousCheckedAt:previous.checkedAt,total:total(compared),theatres:group(x=>x.theater.id),formats:group(x=>x.show.format.trim()||'Unspecified'),newShows,notComparable,
+    removedShows:[...before.values()].filter(row=>theatres.has(row.theater.id)&&!current.has(row.theater.id+':'+row.show.id)).length};
+}

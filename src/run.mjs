@@ -8,6 +8,7 @@ import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
 import {recalculateReport} from './seat-policy.mjs';
 import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
+import {rememberedTheatreZips,searchPlan} from './zip-plan.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -42,12 +43,19 @@ const historyFile=path.join(directory,'history.json');
 const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
-const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
-const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
+// Nationwide scans also search theatre ZIPs remembered from every completed report (any movie), capped.
+// Pilot scans search only the ZIPs supplied.
+const remembered=config.zips.length?{zips:[],skipped:0}:rememberedTheatreZips(root);
+const plan=config.zips.length?{zips:config.zips,rememberedZips:0,rememberedAvailable:0}:searchPlan({markets,aliases:metadata.searchZipAliases??{},excluded:metadata.excludedSearchZips??[],previousTheatres:(previous?.theaters??[]).map(t=>t.zip).filter(Boolean),remembered:remembered.zips});
+const zips=plan.zips;
 let checkpoint=!recalculateOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
 if(checkpoint&&(checkpoint.version!==1||checkpoint.movieId!==movieId||checkpoint.date!==date||checkpoint.mode!==config.mode||checkpoint.scope!==scope))throw Error('Checkpoint identity mismatch');
 if(!recalculateOnly){
-  if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000)checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope,includeNextDay:config.includeNextDay});
+  if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000){
+    checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope,includeNextDay:config.includeNextDay});
+    checkpoint.rememberedZips=plan.rememberedZips;
+    console.log(JSON.stringify({searchZips:zips.length,rememberedTheatreZips:plan.rememberedZips,rememberedAvailable:plan.rememberedAvailable,unreadableReports:remembered.skipped}));
+  }
   else resumeFailedDiscovery(setQueryPolicy(checkpoint,config.includeNextDay));
 }
 let saves=0;
@@ -64,7 +72,7 @@ try{
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
     console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,mapRetries:data.coverage.mapRetries??0,recoveredMaps:data.coverage.recoveredMaps??0,finalMapRetries:data.coverage.finalMapRetries??0,finalRecoveredMaps:data.coverage.finalRecoveredMaps??0,summary:report.summary}));
-    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\nDownload the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
+    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}. ${data.coverage.zipCount} ZIPs searched, including ${data.coverage.rememberedZips??0} theatre ZIPs remembered from other scans.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\nDownload the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{
     fs.writeFileSync(path.join(out,'PAUSED.txt'),'Time budget reached. Partial results are NOT published as a complete report. Run the same inputs with resume=true; completed requests are checkpointed.');
     console.log('PAUSED: resume the same movie/date/scope/mode to continue.');

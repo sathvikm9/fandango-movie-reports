@@ -116,6 +116,6 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>
     }
     c.stage='complete';await checkpointSave();
     const checkedAt=new Date(now()).toISOString();
-    return {complete:true,data:{version:1,countingVersion:COUNTING_VERSION,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,mapRetries:c.retryCursor,recoveredMaps:c.retryRecovered??0,finalMapRetries:c.finalRetryCursor??0,finalRecoveredMaps:c.finalRetryRecovered??0,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
+    return {complete:true,data:{version:1,countingVersion:COUNTING_VERSION,movieId:c.movieId,date:c.date,mode:c.mode,scope:c.scope,startedAt:c.createdAt,checkedAt,coverage:{complete:true,exhaustive:false,queryPolicy:c.queryPolicy,zipCount:new Set(c.queue.map(q=>q.zip)).size,queries:c.queue.length,mapRetries:c.retryCursor,recoveredMaps:c.retryRecovered??0,finalMapRetries:c.finalRetryCursor??0,finalRecoveredMaps:c.finalRetryRecovered??0,rememberedZips:c.rememberedZips??0,earlierExtraDateQueries:c.earlierExtraDateQueries??0,afterMidnightUntil:'04:00 theatre local time'},theaters:c.theaters,records:c.records}};
   }catch(error){c.lastError=error.message;await checkpointSave();throw error;}
 }

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "about": "Owner-audited seats that Fandango shows as reserved (R) in every show but are not real sales. Each entry is one theatre (Fandango theatre ID) and one screen (Fandango auditorium number). Listed seats are removed from booked/held and gross only when they are R in a show on that exact screen; raw counts stay in every report. Add seats only after checking several shows.",
+  "screens": [
+    {"theaterId": "aavbq", "theater": "Cinemark Bistro Charlotte", "screen": "2", "seats": ["A6", "F7", "J11"], "note": "R in all 6 shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"},
+    {"theaterId": "aauru", "theater": "Cinemark Bridge Street and XD", "screen": "3", "seats": ["C4", "E10", "F12", "G7", "G8"], "note": "R in all 7 shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"},
+    {"theaterId": "aaxbv", "theater": "Cinemark Monroeville Mall and XD", "screen": "3", "seats": ["A10"], "note": "R in all 7 shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"},
+    {"theaterId": "aaxgt", "theater": "Cinemark Towson and XD", "screen": "5", "seats": ["B4"], "note": "R in all 4 Jan 11 2027 shows; checked 2026-12-19"},
+    {"theaterId": "aaojk", "theater": "Cinemark Orlando and XD", "screen": "11", "seats": ["G14"], "note": "XD screen; R in all 7 XD shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"},
+    {"theaterId": "aacbr", "theater": "Cinemark Tinseltown Grapevine and XD", "screen": "6", "seats": ["B5"], "note": "R in all 4 Jan 11 2027 shows; checked 2026-12-19"},
+    {"theaterId": "aaxpt", "theater": "Cinemark Roanoke and XD", "screen": "5", "seats": ["E7"], "note": "R in all 4 Jan 11 2027 shows on screen 5 (not on screen 10); checked 2026-12-19"},
+    {"theaterId": "aaywe", "theater": "Cinemark Roseville Galleria Mall and XD", "screen": "6", "seats": ["E13"], "note": "R in all 8 shows, Jan 11 + Jan 12 2027 movies; checked 2026-12-19"}
+  ]
+}

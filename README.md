@@ -93,6 +93,24 @@ Artifacts expire after seven days. The data branch retains latest files and earl
 - DADA-specific front-row exclusions and manual gross entries are NOT imported. Movie-specific corrections require audited, exact-identity rules, never global heuristics.
 - The target date includes returned next-day performances before 4 AM in each theatre's local time. Only the selected source cinema day is queried by default; a separate following-date sweep is optional. Full ZIP-plan completion is not proof of exhaustive USA theatre coverage.
 
+### Blocked Seats List
+
+Some theatres keep a few seats reserved (R) in every show: broken, house or staff seats. Fandango does not mark them, and its own totals count them as sold, so they would inflate booked/held and gross. Every seat-map scan now saves the show's **screen** (Fandango's `auditoriumId`) and the exact labels of its R seats.
+
+`data/blocked-seats.json` is the owner's audited list, one entry per theatre and screen:
+
+```json
+{"theaterId": "aavbq", "theater": "Cinemark Bistro Charlotte", "screen": "2", "seats": ["A6", "F7", "J11"], "note": "R in all 6 shows, checked 2026-12-19"}
+```
+
+- `theaterId` is the Fandango theatre ID (the `tid` in booking links), `screen` the screen number shown in reports, `seats` the seat labels.
+- A listed seat is removed only when it is R in a show on that exact theatre and screen. The same label on another screen is never touched. Its own seat price comes off gross.
+- Reports keep both numbers: **Booked/held** (blocked removed) and **Booked/held (raw)**, plus the removed seats per show. Nothing is hidden.
+- If a listed seat is not reserved in a show (free, not for sale or no longer in the map), the show is flagged under Theatres to check so the entry can be reviewed.
+- Each completed scan lists **Possible blocked seats**: seats R in every show (3+) on one screen while every show was at most half full. They are suggestions only; check them and copy real ones into the file. The Actions summary prints them ready to paste.
+- After editing the file, run `recalculate_only` on a completed report to apply the new list without rescanning. Reports scanned before screens were saved cannot be adjusted.
+- `npm test` validates the file, so a broken edit stops the workflow before any source request.
+
 ### Correct Saved Reports Without Rescanning
 
 Set `recalculate_only=true` in Run workflow with the same movie/date/mode/ZIP scope as a completed report. The job reads saved counts, applies the current counting policy, regenerates HTML/CSV/JSON and updates history without any Fandango requests. Source `checkedAt` remains unchanged; `recalculatedAt` records the correction time. A correction to an implicitly excluded R count requires a uniform known price; mixed-price exclusions leave gross unknown because exact excluded seat identities are not established.

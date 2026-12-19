@@ -8,6 +8,7 @@ import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
 import {recalculateReport} from './seat-policy.mjs';
 import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
+import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from './blocked-seats.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -22,6 +23,13 @@ const load=file=>fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):nu
 const write=(file,data)=>{fs.writeFileSync(file+'.tmp',JSON.stringify(data));fs.renameSync(file+'.tmp',file);};
 const runGit=args=>execFileSync('git',args,{cwd:root,stdio:'pipe',timeout:60000}).toString();
 let lastPublish=0;
+function blockedSummary(data,summary){
+  const removed=summary.blockedSeatsRemoved?`Blocked-seats list: ${summary.blockedSeatsRemoved} listed seat(s) removed from booked/held (raw ${summary.bookedRaw}, adjusted ${summary.booked}).\n\n`:'';
+  const s=data.blockedSeatSuggestions??[];
+  if(!s.length)return removed;
+  const lines=s.map(x=>JSON.stringify({theaterId:x.theaterId,theater:x.theater,screen:x.screen,seats:x.seats}));
+  return `${removed}### Possible blocked seats (not applied)\nSeats reserved in every show on one screen (${s.length} screen(s)). Check them; copy real ones into data/blocked-seats.json:\n\n\`\`\`json\n${lines.join(',\n')}\n\`\`\`\n\n`;
+}
 function persist(force=false){
   if(process.env.PUBLISH_DATA!=='true'||!force&&Date.now()-lastPublish<60000)return;
   if(!fs.existsSync(path.join(root,'.git')))throw Error('Publication requires the separate data branch checkout');
@@ -42,6 +50,8 @@ const historyFile=path.join(directory,'history.json');
 const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
+// Owner-audited blocked seats (theatre + screen + seat labels). A broken file stops the run before any request.
+const blockedIndex=validateBlockedSeats(load(new URL('../data/blocked-seats.json',import.meta.url))??{version:1,screens:[]});
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
 const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
 let checkpoint=!recalculateOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
@@ -54,7 +64,8 @@ let saves=0;
 try{
   const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
   if(result.complete){
-    const {data}=result;
+    const data=applyBlockedSeatsToReport(result.data,blockedIndex);
+    data.blockedSeatSuggestions=suggestBlockedSeats(data,blockedIndex);
     if(movieTitle||previous?.movieTitle)data.movieTitle=movieTitle??previous.movieTitle;
     // Never replace readable completed seat data with an all-failed map batch.
     if(!recalculateOnly&&data.mode==='seats'&&data.records.length&&data.records.every(r=>r.status==='unknown'))throw Error('No readable seat maps; previous completed report retained');
@@ -64,7 +75,7 @@ try{
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
     console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,mapRetries:data.coverage.mapRetries??0,recoveredMaps:data.coverage.recoveredMaps??0,finalMapRetries:data.coverage.finalMapRetries??0,finalRecoveredMaps:data.coverage.finalRecoveredMaps??0,summary:report.summary}));
-    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\nDownload the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
+    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{
     fs.writeFileSync(path.join(out,'PAUSED.txt'),'Time budget reached. Partial results are NOT published as a complete report. Run the same inputs with resume=true; completed requests are checkpointed.');
     console.log('PAUSED: resume the same movie/date/scope/mode to continue.');

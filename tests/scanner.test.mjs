@@ -228,6 +228,6 @@ test('Actions report and CSV carry each show format and a per-format breakdown',
   assert.equal(screenx.shows,1);assert.equal(screenx.booked,null);assert.equal(screenx.grossCents,null);
   assert.equal(groups.reduce((n,g)=>n+g.shows,0),5);
   const r=reports(d),[header,first]=r.csv.split('\r\n');
-  assert.ok(header.includes('"Showtime (local)","Format","Status"'));assert.ok(first.includes('"Dolby Cinema","verified"'));
+  assert.ok(header.includes('"Showtime (local)","Format","Screen","Status"'));assert.ok(first.includes('"Dolby Cinema","","verified"'),'no screen saved on this record');
   assert.ok(r.html.includes('<h2>Format breakdown</h2>'));assert.ok(r.html.includes('<td>4DX</td>'));assert.ok(r.html.includes("querySelectorAll('#shows tbody tr')"));
 });

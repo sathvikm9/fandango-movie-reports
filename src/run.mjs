@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {parseInputs,scopeKey} from './config.mjs';
-import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy} from './engine.mjs';
+import {newCheckpoint,scan,resumeFailedDiscovery,setQueryPolicy,recheckUnresolved} from './engine.mjs';
 import {mergeHistory} from './seats.mjs';
 import {sourceClient,Restricted} from './source.mjs';
 import {reports} from './report.mjs';
@@ -12,6 +12,8 @@ import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
+const recheckOnly=process.env.RECHECK_UNRESOLVED==='true';
+if(recalculateOnly&&recheckOnly)throw Error('Choose recalculate_only OR recheck_unresolved, not both');
 if(config.include.length!==1)throw Error('Runner accepts one matrix combination');
 if(process.env.CONFIRM_ACCESS!=='true')throw Error('Confirm authorized source access before a live scan');
 if(process.env.GITHUB_REPOSITORY&&process.env.GITHUB_REPOSITORY!=='sathvikm9/fandango-movie-reports')throw Error('This workflow must not publish into the existing DADA repository');
@@ -45,7 +47,8 @@ if(!fs.existsSync(pauseFile))write(pauseFile,{until:null});
 const paused=load(pauseFile);if(!recalculateOnly&&paused?.until&&Date.parse(paused.until)>Date.now())throw Error(`Source cooldown active until ${paused.until}; no requests made`);
 const checkpointFile=path.join(directory,'checkpoint.json'),latestFile=path.join(directory,'latest.json');
 const previous=load(latestFile);
-if(recalculateOnly&&(!previous||previous.movieId!==movieId||previous.date!==date||previous.mode!==config.mode||previous.scope!==scope))throw Error('No matching completed report for recalculation');
+if((recalculateOnly||recheckOnly)&&(!previous||previous.movieId!==movieId||previous.date!==date||previous.mode!==config.mode||previous.scope!==scope))throw Error(`No matching completed report for ${recheckOnly?'rechecking':'recalculation'}`);
+if(recheckOnly&&config.mode!=='seats')throw Error('recheck_unresolved needs a seats-mode report');
 const historyFile=path.join(directory,'history.json');
 const history=load(historyFile)??(previous?mergeHistory(null,previous):null);
 const metadata=load(new URL('../data/coverage.json',import.meta.url));
@@ -54,15 +57,15 @@ const markets=load(new URL('../data/markets.json',import.meta.url));
 const blockedIndex=validateBlockedSeats(load(new URL('../data/blocked-seats.json',import.meta.url))??{version:1,screens:[]});
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
 const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
-let checkpoint=!recalculateOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
+let checkpoint=!recalculateOnly&&!recheckOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
 if(checkpoint&&(checkpoint.version!==1||checkpoint.movieId!==movieId||checkpoint.date!==date||checkpoint.mode!==config.mode||checkpoint.scope!==scope))throw Error('Checkpoint identity mismatch');
-if(!recalculateOnly){
+if(!recalculateOnly&&!recheckOnly){
   if(!checkpoint||checkpoint.stage==='complete'||Date.now()-Date.parse(checkpoint.createdAt)>6*3600000)checkpoint=newCheckpoint({movieId,date,zips,mode:config.mode,scope,includeNextDay:config.includeNextDay});
   else resumeFailedDiscovery(setQueryPolicy(checkpoint,config.includeNextDay));
 }
 let saves=0;
 try{
-  const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
+  const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:recheckOnly?{complete:true,data:await recheckUnresolved(previous,{get:sourceClient(),previous:history,save:async p=>{if(p.attempted%10===1)console.log(JSON.stringify({movieId,date,recheck:p}));persist();}})}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
   if(result.complete){
     const data=applyBlockedSeatsToReport(result.data,blockedIndex);
     data.blockedSeatSuggestions=suggestBlockedSeats(data,blockedIndex);
@@ -75,7 +78,7 @@ try{
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
     console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,mapRetries:data.coverage.mapRetries??0,recoveredMaps:data.coverage.recoveredMaps??0,finalMapRetries:data.coverage.finalMapRetries??0,finalRecoveredMaps:data.coverage.finalRecoveredMaps??0,summary:report.summary}));
-    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
+    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.${recheckOnly?` Rechecked unresolved shows: ${data.coverage.recheck.attempted} asked again, ${data.coverage.recheck.recovered} recovered (general admission skipped).`:''}\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{
     fs.writeFileSync(path.join(out,'PAUSED.txt'),'Time budget reached. Partial results are NOT published as a complete report. Run the same inputs with resume=true; completed requests are checkpointed.');
     console.log('PAUSED: resume the same movie/date/scope/mode to continue.');

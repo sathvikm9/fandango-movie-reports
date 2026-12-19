@@ -28,6 +28,42 @@ export function resumeFailedDiscovery(c){
 export function retryableSeatRecord(record){return record?.status==='unknown'&&!['sold-out','no-seat-map-hash'].includes(record.reason);}
 // Third attempt: every map still unknown after the second, except general admission, which has no assigned seat map.
 export function finalRetryableSeatRecord(record){return retryableSeatRecord(record)&&record.reason!=='general-admission';}
+// One seat-map request -> one record. Shared by the full scan and the recheck of unresolved shows.
+export function seatFetcher({movieId,date,get,previous,now=Date.now}){
+  return async job=>{
+    const identity={movieId,date,theaterId:job.theaterId,hash:job.hash,localDateTime:job.localDateTime};
+    const base={...identity,showId:job.id,checkedAt:new Date(now()).toISOString()};
+    if(!job.hash)return {...base,status:'unknown',reason:'no-seat-map-hash'};
+    try{
+      const res=await get('https://www.fandango.com/napi/seatMap/'+encodeURIComponent(job.hash),1000);
+      const checkedAt=new Date(now()).toISOString();
+      if(res.error){
+        const fallback=res.error==='sold-out'?soldOutFallback(previous,identity):null;
+        return {...base,checkedAt,...(fallback??{status:'unknown',reason:res.error})};
+      }
+      return {...base,checkedAt,...countSeats(res.body,job.theaterId)};
+    }catch(e){if(e instanceof Restricted)throw e;return {...base,checkedAt:new Date(now()).toISOString(),status:'unknown',reason:e.message};}
+  };
+}
+// Unresolved shows worth asking again; general admission and shows without a seat-map link never have a map.
+export const recheckableRecord=r=>r?.status==='unknown'&&!['general-admission','no-seat-map-hash'].includes(r.reason);
+// Re-fetch only the unresolved shows of a completed report. A recovered show gets its own new checkedAt;
+// a show still unresolved keeps its earlier evidence and notes the recheck. Theatres and other shows are untouched.
+export async function recheckUnresolved(data,{get,previous,now=Date.now,save=async()=>{}}={}){
+  const fetchSeat=seatFetcher({movieId:data.movieId,date:data.date,get,previous,now});
+  const shows=new Map(data.theaters.flatMap(t=>t.shows.map(s=>[t.id+':'+s.id,{...s,theaterId:t.id}])));
+  const records=data.records.map(reconcileRecord);let attempted=0,recovered=0;
+  for(let i=0;i<records.length;i++){
+    const prior=records[i],job=shows.get(prior.theaterId+':'+prior.showId);
+    if(!recheckableRecord(prior)||!job)continue;
+    attempted++;
+    const fresh=await fetchSeat(job);
+    if(fresh.status!=='unknown'){records[i]=fresh;recovered++;}
+    else records[i]=prior.rawMap&&!fresh.rawMap?{...prior,recheckedAt:fresh.checkedAt,recheckReason:fresh.reason}:{...fresh,recheckedAt:fresh.checkedAt};
+    await save({attempted,recovered,total:records.filter(recheckableRecord).length});
+  }
+  return {...data,countingVersion:COUNTING_VERSION,recheckedAt:new Date(now()).toISOString(),records,coverage:{...data.coverage,recheck:{attempted,recovered}}};
+}
 export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>new Promise(r=>setTimeout(r,ms)),retryDelayMs=0,budgetMs=40*60000}={}){
   const c=checkpoint,deadline=now()+budgetMs;
   c.records=c.records.map(reconcileRecord);
@@ -41,20 +77,7 @@ export async function scan(checkpoint,{get,save,previous,now=Date.now,pause=ms=>
     if(task.page===1)for(let page=2;page<=result.pages;page++)c.queue.push({...task,page});
   };
   const jobs=()=>c.theaters.flatMap(t=>t.shows.map(s=>({...s,theaterId:t.id})));
-  const seat=async job=>{
-    const identity={movieId:c.movieId,date:c.date,theaterId:job.theaterId,hash:job.hash,localDateTime:job.localDateTime};
-    const base={...identity,showId:job.id,checkedAt:new Date(now()).toISOString()};
-    if(!job.hash)return {...base,status:'unknown',reason:'no-seat-map-hash'};
-    try{
-      const res=await get('https://www.fandango.com/napi/seatMap/'+encodeURIComponent(job.hash),1000);
-      const checkedAt=new Date(now()).toISOString();
-      if(res.error){
-        const fallback=res.error==='sold-out'?soldOutFallback(previous,identity):null;
-        return {...base,checkedAt,...(fallback??{status:'unknown',reason:res.error})};
-      }
-      return {...base,checkedAt,...countSeats(res.body,job.theaterId)};
-    }catch(e){if(e instanceof Restricted)throw e;return {...base,checkedAt:new Date(now()).toISOString(),status:'unknown',reason:e.message};}
-  };
+  const seat=seatFetcher({movieId:c.movieId,date:c.date,get,previous,now});
   try{
     while(c.stage==='discovery'&&c.cursor<c.queue.length){
       if(now()+25000>deadline){await checkpointSave();return {complete:false,checkpoint:c};}

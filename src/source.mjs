@@ -15,7 +15,7 @@ export function sourceClient({fetchImpl=fetch,pause=ms=>new Promise(r=>setTimeou
       let body;try{body=await r.json();}catch{throw Error(`Invalid JSON (HTTP ${r.status})`);}
       if(!r.ok){
         const ids=Array.isArray(body)?body.map(e=>e.id):[];
-        return {error:ids.includes('PerformanceSoldOut')?'sold-out':ids.includes('GeneralAdmissionShowtimeError')?'general-admission':ids.includes('GeometryNotFound')?'missing-geometry':`HTTP ${r.status}`};
+        return {error:ids.includes('PerformanceSoldOut')?'sold-out':ids.includes('GeneralAdmissionShowtimeError')?'general-admission':ids.includes('GeometryNotFound')?'missing-geometry':ids.includes('PosCommunicationError')?'theatre-system-error':`HTTP ${r.status}`};
       }
       return {body};
     }

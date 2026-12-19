@@ -75,9 +75,11 @@ test('seat pricing uses adult base price and never counts explicit blocked posit
   assert.throws(()=>countSeats(raw(),'other'));assert.throws(()=>countSeats(raw([seat(1),seat(1)]),'abcde'));
   assert.throws(()=>countSeats(raw([seat(1,'UNKNOWN')]),'abcde'));
 });
-test('missing provider totals retain raw evidence but do not invent booked or gross totals',()=>{
+test('missing provider totals are counted from a self-consistent map and labelled map-only',()=>{
   const b=raw();delete b.totalSeatCount;delete b.totalAvailableSeatCount;
-  const s=countSeats(b,'abcde');assert.equal(s.status,'unknown');assert.equal(s.booked,null);assert.equal(s.grossCents,null);assert.equal(s.rawMap.reserved,1);
+  const s=countSeats(b,'abcde');assert.equal(s.status,'map-only');assert.equal(s.booked,1);assert.equal(s.capacity,3);assert.equal(s.available,1);assert.equal(s.blocked,1);assert.equal(s.grossCents,2165);assert.equal(s.rawMap.reserved,1);
+  assert.ok(s.warnings[0].includes('no usable seat totals'));
+  const broken=raw();broken.totalSeatCount=2;broken.totalAvailableSeatCount=5;assert.equal(countSeats(broken,'abcde').status,'map-only','unusable totals are treated like missing ones');
   b.totalSeatCount=2;b.totalAvailableSeatCount=1;
   const reconciled=countSeats(b,'abcde');assert.equal(reconciled.capacity,2);assert.equal(reconciled.status,'verified');
 });

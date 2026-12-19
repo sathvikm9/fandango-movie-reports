@@ -38,6 +38,10 @@ on:
         description: 'Usually UNCHECK. CHECK only to reprocess an existing completed report without new source requests or fresh seat data.'
         type: boolean
         default: false
+      recheck_unresolved:
+        description: 'Usually UNCHECK. CHECK to ask Fandango again ONLY for unresolved shows of the latest completed report (no theatre search; general admission skipped).'
+        type: boolean
+        default: false
       confirm_access:
         description: 'REQUIRED to scan or republish: I have permission to collect/publish source data and accept source/GitHub limits.'
         type: boolean
@@ -70,6 +74,7 @@ jobs:
           SCAN_MODE: ${{ inputs.mode }}
           INCLUDE_NEXT_DAY: ${{ inputs.include_next_day }}
           RECALCULATE_ONLY: ${{ inputs.recalculate_only }}
+          RECHECK_UNRESOLVED: ${{ inputs.recheck_unresolved }}
         run: node src/inputs.mjs
       - run: npm test
       - name: Confirm owner and source authorization
@@ -125,6 +130,7 @@ jobs:
           OUTPUT_DIR: output
           PUBLISH_DATA: 'true'
           RECALCULATE_ONLY: ${{ inputs.recalculate_only }}
+          RECHECK_UNRESOLVED: ${{ inputs.recheck_unresolved }}
         run: npm run scan
       - name: Downloadable result or failure explanation
         if: always()

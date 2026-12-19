@@ -2,8 +2,10 @@ export const COUNTING_VERSION=3;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
 
 // Counts and geometry have separate confidence: agreeing reserved counts do not prove every position exists in the map.
+const providerTotalsMissing=r=>(r.reportedTotal===null||r.reportedTotal===undefined)&&(r.reportedAvailable===null||r.reportedAvailable===undefined);
 export function reconcileRecord(record){
-  if(record.countingVersion===COUNTING_VERSION)return record;
+  // Saved discrepancies caused only by missing Fandango totals are re-evaluated under the map-only rule.
+  if(record.countingVersion===COUNTING_VERSION&&!(record.status==='unknown'&&record.reason==='counting-discrepancy'&&record.rawMap&&providerTotalsMissing(record)))return record;
   if(record.status==='soldout-estimate'||record.status==='unknown'&&record.reason!=='counting-discrepancy')return {...record,countingVersion:COUNTING_VERSION};
   const {reportedTotal:capacity,reportedAvailable:providerAvailable}=record;
   const total=record.rawMap?.positions??record.mappedTotal;
@@ -16,6 +18,10 @@ export function reconcileRecord(record){
   const audit={...record,countingVersion:COUNTING_VERSION,rawMap:evidence,mapReserved:rawReserved,mapBlocked:nonSale};
   delete audit.reason;
   const valid=[total,open,rawReserved,nonSale,capacity,providerAvailable].every(natural)&&total>0&&capacity>0&&open+rawReserved+nonSale===total&&providerAvailable<=capacity;
+  // Map only: Fandango sent no seat totals, so there is nothing to disagree with; a self-consistent map is counted as drawn.
+  if(providerTotalsMissing(record)&&[total,open,rawReserved,nonSale].every(natural)&&total>0&&open+rawReserved+nonSale===total){
+    return {...audit,status:'map-only',capacity:total,available:open,booked:rawReserved,blocked:nonSale,occupancy:rawReserved/total*100,grossCents:rawReserved===0?0:rawGross,excludedMapPositions:0,excludedReservedPositions:0,unmappedCapacity:0,capacityStatus:'map',availabilityBasis:'map-only',countBasis:'map-without-provider-totals',groups:record.groups??null,warnings:['Fandango sent no usable seat totals for this show; counted from the seat map only, without a provider cross-check']};
+  }
   if(valid&&(providerAvailable!==open||capacity>total)){
     const unavailable=capacity-providerAvailable;
     if(unavailable===rawReserved&&capacity>=open+rawReserved){

@@ -30,7 +30,20 @@
   #toggle-import,#download-report{height:36px;padding:0 12px}
   #download-report span{display:none}
   main{padding:4px 16px 32px}
-  .hero{padding:10px 0 18px}
+  .hero{padding:10px 0 14px;gap:14px}
+  .hero .ticket{order:1}
+  .hero .metrics{order:2}
+  .report-kicker span{height:24px;font-size:12px}
+  .movie-title{margin-top:10px}
+  .report-meta{font-size:12.5px;margin-top:10px}
+  .metric-label{font-size:12px}
+  .metric-note{font-size:11.5px;line-height:1.35}
+  .panel-head{margin-bottom:6px}
+  .panel-head h2{font-size:18px}
+  .chain-row,.state-line{padding:10px 0}
+  .pagination{flex-direction:column;align-items:stretch;text-align:center}
+  .pagination .toolbar{justify-content:center}
+  #message{font-size:13px;padding:10px 12px}
   .movie-title{font-size:clamp(40px,13vw,64px)}
   .report-meta{flex-direction:column;gap:2px}
   .report-meta span+span::before{display:none}

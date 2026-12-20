@@ -202,18 +202,31 @@ a.showtime:hover{color:var(--red)}
 .pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 .toolbar{display:flex;gap:8px}
 
-/* Narrow panels turn table rows into labelled cards (container query: works in side columns too) */
+/* Narrow panels turn table rows into compact cards (container query, so it also works in popups):
+   name and money on the first line, then a row of up to four small figures. */
 @container (max-width:520px){
   table.rtable thead{display:none}
-  table.rtable,table.rtable tbody,table.rtable tr,table.rtable td{display:block;width:auto}
-  table.rtable tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+  table.rtable,table.rtable tbody{display:block}
+  table.rtable tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
   table.rtable tbody tr:hover{background:none}
   table.rtable tr:last-child{border-bottom:0}
-  table.rtable td{padding:0;border:0;text-align:left}
-  table.rtable td.primary{grid-column:1/-1}
+  table.rtable td{display:block;padding:0;border:0;text-align:left;min-width:0;white-space:normal}
+  table.rtable td.primary{grid-column:1/4;grid-row:1}
+  table.rtable td.lead{grid-column:4;grid-row:1;text-align:right;font-size:15px}
+  table.rtable td.lead .money,table.rtable td.lead b{font-size:16px}
+  table.rtable td.wide{grid-column:1/-1}
+  table.rtable td.half{grid-column:span 2}
   table.rtable td.rank{display:none}
-  table.rtable td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--faint);font-size:11.5px;font-weight:650}
-  table.rtable .occupancy-track{margin-left:0;width:100%;max-width:140px}
+  table.rtable td[data-label]:not(.nolabel):not(.lead)::before{content:attr(data-short);display:block;margin-bottom:1px;color:var(--faint);font-size:11px;font-weight:600;white-space:nowrap}
+  table.rtable td:not(.wide):not(.primary):not(.half){font-size:13.5px;white-space:nowrap}
+  table.rtable td .location{white-space:normal}
+  table.rtable td.wide .location{display:inline;margin:0}
+  table.rtable td.wide b+.location::before{content:" · "}
+  table.rtable .occupancy-track{margin:5px 0 0;width:100%}
+  table.rtable .showtime{font-size:18px}
+  table.rtable .badge{height:22px;font-size:11.5px}
+  table.rtable .map-note{display:inline-block;margin:0 0 0 8px}
+  table.rtable td.primary .location{font-size:12px}
   .scroll{margin:0;padding:0}
 }
 

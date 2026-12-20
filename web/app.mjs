@@ -103,7 +103,12 @@ const STATUS={verified:['Verified','ok'],'provider-reconciled':['Reconciled','es
 const REASON={'general-admission':'General admission, no seat map','counting-discrepancy':'Fandango and seat map disagree','theatre-system-error':'Theatre system not answering','sold-out':'Sold out, capacity unknown','no-seat-map-hash':'No seat map link','missing-geometry':'Seat map missing','HTTP 500':'Fandango error','not-requested':'Seat data not requested'};
 const reasonText=r=>REASON[r]??r;
 function badge(record){const [label,tone]=record?.ownerVerified?['Sold out, owner verified','ok']:record?.screenConfirmedTime?['Screen confirmed','ok']:record?STATUS[record.status]??[record.status,'est']:['Not requested','bad'];return `<span class="badge ${tone}">${esc(label)}</span>`;}
-const cell=(label,content,cls='')=>`<td data-label="${esc(label)}"${cls?` class="${cls}"`:''}>${content}</td>`;
+// Phone card layout hints (used only when a table turns into cards): money goes top right,
+// descriptive cells take a full or half line without a label, figures sit in a row of four.
+const LEAD=new Set(['Est. gross','Gross change']),WIDE=new Set(['Theatre','Status','What to check','Why','Why it is unresolved','Seats']),HALF=new Set(['Format','Chain']);
+const cellRole=(label,cls)=>LEAD.has(label)?'lead':WIDE.has(label)||label==='Shows'&&!cls.includes('numeric')?'wide nolabel':HALF.has(label)?'half nolabel':'';
+const SHORT={'Booked / seats':'Booked','Shows compared':'Compared','Occupancy':'Occ.'};
+const cell=(label,content,cls='')=>{const c=[cls,cellRole(label,cls)].filter(Boolean).join(' ');return `<td data-label="${esc(label)}" data-short="${esc(SHORT[label]??label)}"${c?` class="${c}"`:''}>${content}</td>`;};
 const formatChip=f=>`<span class="chip${/^(standard|3d)$/i.test(f)?'':' plf'}">${esc(f)}</span>`;
 function metrics(rows){const s=summarize(rows),partial=s.unpriced||s.unknown,seats=active.mode!=='showtimes';
   const priced=rows.filter(x=>x.record&&x.record.status!=='unknown'&&x.record.grossCents!==null),avg=atpCents(rows);

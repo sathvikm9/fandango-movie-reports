@@ -41,6 +41,8 @@ export function summarize(rows){
   return {theaters:new Set(rows.map(x=>x.theater.id)).size,shows:rows.length,known:known.length,unknown:rows.length-known.length,capacity,booked:known.length?booked:null,available:known.length?known.reduce((n,x)=>n+x.record.available,0):null,occupancy:capacity?booked/capacity*100:null,grossCents:priced.length?priced.reduce((n,x)=>n+x.record.grossCents,0):null,unpriced:known.length-priced.length,flagged:known.filter(x=>x.record.status!=='verified').length,countAgreement:known.filter(x=>x.record.status==='count-agreement').length,unmappedCapacity:known.reduce((n,x)=>n+(x.record.unmappedCapacity??0),0),bookedRaw:known.length?known.reduce((n,x)=>n+(x.record.bookedRaw??x.record.booked),0):null,blockedRemoved:known.reduce((n,x)=>n+(x.record.blockedRemoved??0),0)};
 }
 export function groupRows(rows,key){const map=new Map();for(const row of rows){const k=key(row);if(!map.has(k))map.set(k,[]);map.get(k).push(row);}return [...map].map(([name,rows])=>({name,rows,...summarize(rows)}));}
+// Average ticket price: gross of counted, priced shows divided by their tickets. Null when there are none.
+export function atpCents(rows){let gross=0,tickets=0;for(const {record:r} of rows){if(!r||r.status==='unknown'||r.grossCents===null||!(r.booked>0))continue;gross+=r.grossCents;tickets+=r.booked;}return tickets?Math.round(gross/tickets):null;}
 export function formatGroups(rows){return groupRows(rows,r=>r.show.format.trim()||'Unspecified').sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)||a.name.localeCompare(b.name));}
 export function warningGroups(rows){
   // A map-only show confirmed by a verified show on the same screen needs no check unless it is unpriced.

@@ -98,3 +98,11 @@ test('rechecked reports open: rechecked shows may be checked after the scan, nev
   assert.throws(()=>validateReport({...rechecked,recheckedAt:'2026-12-18T17:59:00Z'}),/Orphan, duplicate or mismatched/);
   assert.throws(()=>validateReport({...raw,recheckedAt:'2026-12-18T15:00:00Z'}),/Orphan, duplicate or mismatched/,'a recheck time before the scan is ignored');
 });
+
+test('average ticket price uses only counted, priced shows with tickets', async ()=>{
+  const {atpCents}=await import('../web/core.mjs');
+  const rec=(booked,grossCents,status='verified')=>({record:{status,booked,grossCents}});
+  assert.equal(atpCents([rec(10,15000),rec(5,9000)]),1600);
+  assert.equal(atpCents([rec(10,15000),rec(3,null),rec(0,0),rec(null,null,'unknown'),{record:null}]),1500);
+  assert.equal(atpCents([rec(0,0)]),null);
+});

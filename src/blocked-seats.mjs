@@ -50,7 +50,9 @@ export function applyBlockedSeats(input,index){
   }else return record;
   if(!removedSeats.length&&!notReserved.length)return record;
   const booked=record.booked-removed;
-  const grossCents=record.grossCents===null||record.grossCents===undefined?record.grossCents:removed===0?record.grossCents:removedGross===null?null:Math.max(0,record.grossCents-removedGross);
+  // When every reserved seat was a listed blocked seat, nothing is left to sell: gross is $0 even if
+  // those blocked seats carried no price on the map (they usually don't, as they are not for sale).
+  const grossCents=removed>0&&booked===0?0:record.grossCents===null||record.grossCents===undefined?record.grossCents:removed===0?record.grossCents:removedGross===null?null:Math.max(0,record.grossCents-removedGross);
   const warnings=[...(Array.isArray(record.warnings)?record.warnings:[])];
   if(notReserved.length)warnings.push(`Blocked-seats list: ${notReserved.join(', ')} on screen ${entry.screen} not reserved in this show (available, not for sale, or no longer in the map); check whether they should stay on the list`);
   return {...record,booked,grossCents,occupancy:natural(record.capacity)&&record.capacity?booked/record.capacity*100:record.occupancy,warnings,

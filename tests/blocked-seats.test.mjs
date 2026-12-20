@@ -103,3 +103,13 @@ test('reports show screen, raw and adjusted booked, removed seats and suggestion
   assert.equal(summarize(rows).booked,4,'the website uses the adjusted count');
   assert.equal(rows[0].record.screen,'2');assert.equal(rows[0].record.bookedRaw,3);assert.deepEqual(rows[0].record.blockedSeats,['A1','C3']);
 });
+
+test('a show whose only reserved seats are listed blocked seats without prices ends at $0, not unpriced',()=>{
+  // Cinemark Century Oakridge 20 screen 10: J4 and J5 are R on the map with no price; nothing else is booked.
+  const r={movieId:'248907',date:'2027-01-11',theaterId:'aavbq',showId:'s',hash:'s',localDateTime:'2027-01-11T11:00:00-05:00',checkedAt:'2026-12-19T00:00:00Z',countingVersion:3,status:'verified',capacity:20,available:18,booked:2,blocked:0,mappedTotal:20,reportedTotal:20,reportedAvailable:18,priceCents:null,grossCents:null,currency:'USD',screen:'2',reservedSeats:[['A1',null,1,1],['C3',null,3,3]],occupancy:10,warnings:[]};
+  const out=applyBlockedSeats(r,list);
+  assert.equal(out.booked,0);assert.equal(out.grossCents,0);assert.equal(out.blockedSeatBase.grossCents,null,'raw value kept');
+  assert.deepEqual(applyBlockedSeats(out,list),out,'idempotent');
+  const partly={...r,booked:3,reservedSeats:[...r.reservedSeats,['B2',null,2,2]]};
+  assert.equal(applyBlockedSeats(partly,list).grossCents,null,'a real booking with no price stays unpriced');
+});

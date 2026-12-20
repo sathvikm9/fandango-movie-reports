@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xpv/OKwrYL18DbjETU14chwFzXsT9p8UpQ9JI2qDJgs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jl1Asb5lfWcfefOOPKQN88071T0Z0RGbkBaSasXDTzo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
 <style>/* USA BOXOFFICE report viewer. Light, full-width app shell: a navigation rail, a hero where the movie
    title and a ticket-stub gross lead, a quiet figure band, then a twelve-column grid of panels.
    One bold element (the ticket); everything else is white surfaces, hairlines and tabular figures.
@@ -46,30 +46,25 @@ a{color:inherit}
 .link{border:0;background:none;padding:0;text-align:left;font-weight:650;color:var(--ink);text-decoration:none;background-image:linear-gradient(var(--red),var(--red));background-size:0 1.5px;background-position:0 100%;background-repeat:no-repeat;transition:background-size .2s}
 .link:hover{background-size:100% 1.5px;color:var(--red-deep)}
 
-/* App shell: rail on the left, the stage takes every remaining pixel */
-.shell{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100vh}
-.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 16px 18px;background:var(--surface);border-right:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+/* Page: full width, top bar, then the report */
+.shell{display:block}
+.stage{min-width:0;min-height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
 .brand-mark{flex:none;width:30px;height:30px;border-radius:9px;background:var(--red);position:relative;box-shadow:inset 0 -2px 0 #0003}
 .brand-mark::before{content:"";position:absolute;inset:9px 6px;background:#fff;border-radius:2px;-webkit-mask:radial-gradient(circle at 0 50%,#0000 3px,#000 3.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 3px,#000 3.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,#0000 3px,#000 3.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 3px,#000 3.5px) right/51% 100% no-repeat}
 .brand-name{font:800 15px/1 var(--figure);letter-spacing:.02em;white-space:nowrap}
-.rail-brand{padding:4px 8px}
-.brand-inline{display:none}
-.tabs{display:flex;flex-direction:column;gap:2px}
-body:not(.has-report) .tabs{visibility:hidden}
-.tab{display:flex;align-items:center;gap:12px;width:100%;height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600;font-size:14.5px;text-align:left;position:relative;transition:background .15s,color .15s}
-.tab svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tab:hover{background:var(--surface-2);color:var(--ink)}
-.tab[aria-selected="true"]{background:var(--red-soft);color:var(--red-deep)}
-.tab[aria-selected="true"]::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--red)}
+
+/* View switcher: a segmented control beside the filters */
+.tabs{display:flex;gap:2px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow-1);flex:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font-weight:650;font-size:13.5px;white-space:nowrap;transition:background .15s,color .15s}
+.tab svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab:hover{color:var(--ink);background:var(--surface-2)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
 .tab-short{display:none}
-.tab-count{margin-left:auto;font-size:12px;font-weight:650;color:var(--faint);font-variant-numeric:tabular-nums}
-.tab[aria-selected="true"] .tab-count{color:var(--red)}
-.rail-foot{margin-top:auto;display:grid;gap:10px;padding:0 8px}
-.rail-link{border:0;background:none;padding:0;text-align:left;color:var(--ink-2);font-weight:600;font-size:13.5px}
-.rail-link:hover{color:var(--red)}
-.rail-meta{display:grid;gap:2px;color:var(--faint);font-size:11.5px}
-.stage{min-width:0;display:flex;flex-direction:column}
+.tab-count{font-size:11.5px;font-weight:700;color:var(--faint);font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"] .tab-count{color:#ffffffa6}
+.footer-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;color:var(--faint);font-size:11.5px}
 
 /* Top bar: translucent and sticky, gains a hairline once the page scrolls */
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;height:68px;padding:0 var(--gutter);background:color-mix(in srgb,var(--canvas) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid transparent}
@@ -131,16 +126,24 @@ main{flex:1;padding:6px var(--gutter) 40px;min-width:0}
 @starting-style{.spark i{width:0!important}}
 
 /* Filters bar: sticky under the top bar */
-.viewbar{position:sticky;top:68px;z-index:10;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin:22px calc(var(--gutter) * -1) 0;padding:12px var(--gutter);background:color-mix(in srgb,var(--canvas) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.filters{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 auto}
+.viewbar{position:sticky;top:68px;z-index:10;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;margin:22px calc(var(--gutter) * -1) 0;padding:12px var(--gutter);background:color-mix(in srgb,var(--canvas) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 520px;justify-content:flex-end}
 .field{display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--muted)}
-.field input,.field select{height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:14px;font-weight:500;color:var(--ink);min-width:150px}
+.field input,.field select{height:42px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:14px;font-weight:500;color:var(--ink);min-width:150px}
 .field select{appearance:none;padding-right:34px;background-image:linear-gradient(45deg,#0000 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,#0000 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat}
 .field input:focus,.field select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px #0c101b14}
-.field-search{flex:1 1 280px;max-width:440px}
+.field-search{flex:1 1 240px;max-width:400px}
 .field-search input{width:100%;padding-left:38px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2399a0ad' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") 12px 50%/17px no-repeat}
-.field-label{padding-left:2px}
-.filter-actions{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600;padding-bottom:8px}
+.viewbar .field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.filter-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;color:var(--muted);font-size:13px;font-weight:600}
+.metric-link{border:0;background:none;padding:0;color:var(--est);font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.metric-link:hover{color:var(--ink)}
+.state-list{display:grid}
+.state-line{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:baseline;gap:4px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.state-line:last-child{border-bottom:0}
+.state-line .rank{width:auto}
+.state-line b{font-weight:700}
+.state-line .tiny-label{grid-column:2/-1}
 
 /* Panels and the grid */
 #content{margin-top:12px;display:grid;gap:20px}
@@ -150,7 +153,7 @@ main{flex:1;padding:6px var(--gutter) 40px;min-width:0}
 .panel h3{font:720 15px/1.3 var(--figure);margin:24px 0 10px}
 .note{color:var(--muted);font-size:13px}
 .blank{text-align:center;color:var(--muted);padding:48px}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;align-items:start}
 .span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-7{grid-column:span 7}.span-5{grid-column:span 5}.span-4{grid-column:span 4}.span-6{grid-column:span 6}
 .stack{display:grid;gap:20px;align-content:start;min-width:0}
 
@@ -221,32 +224,6 @@ a.showtime:hover{color:var(--red)}
 .share-legend span{display:inline-flex;align-items:center;gap:6px}
 .share-legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
 
-/* US tile map: one tile per state, shaded by estimated gross */
-.tilemap{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-.tile{aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:6px;padding:0;font-size:clamp(9px,1.1cqi,12px);font-weight:700;background:color-mix(in srgb,var(--red) var(--p,0%),#eef0f4);color:var(--ink-2);transition:transform .12s,box-shadow .12s}
-.tile.dark{color:#fff}
-.tile.empty{background:var(--surface-2);color:var(--line-strong);cursor:default}
-button.tile:hover{transform:scale(1.12);box-shadow:var(--shadow-2);z-index:1;position:relative}
-.tile.selected{outline:2.5px solid var(--ink);outline-offset:1px}
-.map-legend{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--muted);font-size:12px}
-.map-legend i{flex:1;max-width:160px;height:8px;border-radius:999px;background:linear-gradient(90deg,#eef0f4,var(--red))}
-.map-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.map-top div{display:grid;gap:2px}
-.map-top span{color:var(--muted);font-size:12px;font-weight:650}
-.map-top b{font:740 17px/1.1 var(--figure)}
-
-/* Showtimes by hour */
-.hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;height:300px;padding-top:24px}
-.hour{display:flex;flex-direction:column;gap:8px;min-width:0;height:100%}
-.hour-track{position:relative;flex:1 1 0;min-height:0}
-.hour-bar{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#3a4256,var(--ink));min-height:3px;height:var(--h);transition:height .6s cubic-bezier(.2,.7,.2,1)}
-@starting-style{.hour-bar{height:0}}
-.hour-bar.peak{background:linear-gradient(180deg,#d21a3a,var(--red-deep))}
-.hour-bar span{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);font-size:11px;font-weight:700;color:var(--ink-2);white-space:nowrap}
-.hour small{text-align:center;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}
-.hours-legend{display:flex;justify-content:space-between;gap:12px;margin-top:14px;color:var(--muted);font-size:12.5px}
-@container (max-width:520px){.hour-bar span{display:none}.hour small{font-size:9.5px}}
-
 /* Notes */
 .notes-list{display:grid}
 .notes-list details{border-bottom:1px solid var(--line)}
@@ -309,22 +286,15 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
 .history-empty{color:var(--muted);font-size:13.5px;padding:12px}
 .history-restore{margin:6px 6px 2px;border:0;background:none;color:var(--red);font-weight:650;font-size:13px}
 
-/* Responsive layout. Panels already switch tables to cards with container queries; this file
-   reflows the page itself: wide grid to stacked columns, then the rail becomes a bottom tab bar. */
+/* Responsive layout. Panels switch tables to cards with container queries; this file reflows the page. */
 @media (max-width:1380px){
   .span-8,.span-7{grid-column:span 12}
   .span-4,.span-5{grid-column:span 6}
 }
 @media (max-width:1100px){
-  :root{--rail:76px}
-  .rail{padding:18px 10px;align-items:center}
-  .rail-brand .brand-name,.tab-label,.tab-count,.rail-foot{display:none}
-  .tab{justify-content:center;padding:0;width:52px;height:48px}
-  .tab[aria-selected="true"]::before{left:-10px}
-  .tab .tab-short{display:none}
-  .tab{position:relative}
   .hero{grid-template-columns:1fr;gap:22px}
   .ticket{min-width:0;width:100%;max-width:560px}
+  .filters{justify-content:flex-start;flex-basis:100%}
 }
 @media (max-width:900px){
   .span-4,.span-5,.span-6{grid-column:span 12}
@@ -333,46 +303,34 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
   .metric:nth-child(n+3){border-top:1px solid var(--line)}
 }
 @media (max-width:760px){
-  .shell{display:block}
-  .rail{position:fixed;inset:auto 0 0 0;top:auto;height:auto;z-index:40;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px)}
-  body:not(.has-report) .rail{display:none}
-  .rail-brand{display:none}
-  .tabs{flex-direction:row;width:100%;justify-content:space-between}
-  .tab{flex:1;flex-direction:column;gap:3px;height:52px;width:auto;border-radius:12px;font-size:10.5px}
-  .tab .tab-short{display:block;font-weight:650}
-  .tab svg{width:21px;height:21px}
-  .tab[aria-selected="true"]::before{left:30%;right:30%;top:-6px;bottom:auto;width:auto;height:3px;border-radius:0 0 3px 3px}
-  .brand-inline{display:flex}
-  .brand-inline .brand-name{font-size:14px}
+  .brand-name{font-size:14px}
   .topbar{flex-wrap:wrap;height:auto;gap:10px;padding:12px 16px}
   .history-panel{order:3;flex:1 1 100%;max-width:none}
   .topbar-actions{gap:6px}
-  #toggle-import{height:36px;padding:0 12px}
-  #download-report{height:36px;padding:0 12px}
+  #help-open{display:none}
+  #toggle-import,#download-report{height:36px;padding:0 12px}
   #download-report span{display:none}
-  main{padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
+  main{padding:4px 16px 32px}
   .hero{padding:10px 0 18px}
   .movie-title{font-size:clamp(40px,13vw,64px)}
+  .report-meta{flex-direction:column;gap:2px}
+  .report-meta span+span::before{display:none}
   .ticket{padding:18px 22px 16px}
   .ticket-foot{margin:16px -22px 0;padding:12px 22px 0}
   .headline-gross>b{font-size:clamp(40px,12vw,56px)}
-  .report-meta{flex-direction:column;gap:2px}
-  .report-meta span+span::before{display:none}
-  .hours{height:220px}
-  .metric{padding:16px 16px}
+  .metric{padding:16px}
   .metric b{font-size:26px}
-  .viewbar{top:0;position:relative;margin:16px -16px 0;padding:8px 16px;background:none;backdrop-filter:none}
+  .viewbar{top:0;margin:16px -16px 0;padding:10px 16px;gap:10px}
+  .tabs{width:100%;border-radius:14px}
+  .tab{padding:0 12px}
   .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
   .filters::-webkit-scrollbar{display:none}
   .field{flex:none}
   .field-search{flex:0 0 220px}
   .field input,.field select{min-width:0}
-  .filter-actions{width:100%;padding-bottom:0}
   .panel{padding:18px 16px;border-radius:16px}
   .scroll{margin:0 -16px;padding:0 16px}
-  .map-top{grid-template-columns:1fr 1fr 1fr}
   .drop{flex-direction:column;align-items:flex-start}
-  .site-footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   dialog.sheet{width:100vw;max-width:100vw;max-height:88vh;margin:auto 0 0;border-radius:20px 20px 0 0}
   dialog.sheet[open]{animation:sheet-up .25s cubic-bezier(.2,.7,.2,1)}
   @keyframes sheet-up{from{transform:translateY(40px);opacity:.4}}
@@ -384,24 +342,9 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
 </head><body>
 <a href="#workspace" class="skip-link">Skip to the report</a>
 <div class="shell">
-<aside class="rail no-print" aria-label="Site">
-  <div class="brand rail-brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
-  <nav class="tabs" aria-label="Report views">
-    <button class="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span class="tab-label">Overview</span><span class="tab-short" aria-hidden="true">Overview</span></button>
-    <button class="tab" data-tab="theatres" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M7 20v-7h10v7M3 20h18"/></svg><span class="tab-label">Theatres</span><span class="tab-short" aria-hidden="true">Theatres</span><span id="theatre-count" class="tab-count"></span></button>
-    <button class="tab" data-tab="shows" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 5v12"/></svg><span class="tab-label">Shows</span><span class="tab-short" aria-hidden="true">Shows</span><span id="show-count" class="tab-count"></span></button>
-    <button class="tab" data-tab="states" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="tab-label">States</span><span class="tab-short" aria-hidden="true">States</span></button>
-    <button class="tab" data-tab="growth" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="tab-label">Sales growth</span><span class="tab-short" aria-hidden="true">Growth</span></button>
-    <button class="tab" data-tab="notes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tab-label">Data notes</span><span class="tab-short" aria-hidden="true">Notes</span></button>
-  </nav>
-  <div class="rail-foot">
-    <button class="rail-link" id="help-open">How it works</button>
-    <p class="rail-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
-  </div>
-</aside>
 <div class="stage">
 <header class="topbar">
-  <div class="brand brand-inline"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
   <section id="history" class="history-panel no-print" hidden aria-label="Report history">
     <details id="history-menu" class="history-menu">
       <summary id="history-trigger">Choose a completed scan</summary>
@@ -413,6 +356,7 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
     <button class="icon-button" id="refresh-history" hidden aria-label="Refresh report history" title="Refresh report history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </section>
   <nav class="topbar-actions no-print" aria-label="Report actions">
+    <button class="quiet" id="help-open">How it works</button>
     <button class="button" id="toggle-import" aria-expanded="true">Import</button>
     <button class="button primary" id="download-report" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"/></svg><span>Download report</span></button>
   </nav>
@@ -454,6 +398,14 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
     </div>
     <div class="metrics" id="metrics"></div>
     <div class="viewbar no-print">
+      <nav class="tabs" aria-label="Report views">
+    <button class="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span class="tab-label">Overview</span><span class="tab-short" aria-hidden="true">Overview</span></button>
+    <button class="tab" data-tab="theatres" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M7 20v-7h10v7M3 20h18"/></svg><span class="tab-label">Theatres</span><span class="tab-short" aria-hidden="true">Theatres</span><span id="theatre-count" class="tab-count"></span></button>
+    <button class="tab" data-tab="shows" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 5v12"/></svg><span class="tab-label">Shows</span><span class="tab-short" aria-hidden="true">Shows</span><span id="show-count" class="tab-count"></span></button>
+    <button class="tab" data-tab="states" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="tab-label">States</span><span class="tab-short" aria-hidden="true">States</span></button>
+    <button class="tab" data-tab="growth" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="tab-label">Sales growth</span><span class="tab-short" aria-hidden="true">Growth</span></button>
+    <button class="tab" data-tab="notes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tab-label">Data notes</span><span class="tab-short" aria-hidden="true">Notes</span></button>
+  </nav>
       <div class="filters">
         <label class="field field-search"><span class="field-label">Search</span><input id="search" type="search" placeholder="Theatre, city or state"></label>
         <label class="field"><span class="field-label">State</span><select id="state"><option value="">All states</option></select></label>
@@ -467,6 +419,7 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
 </main>
 <footer class="site-footer">
   <p><b>USA BOXOFFICE</b> is an independent report viewer, not affiliated with Fandango. Booked/held and gross are estimates from public seat maps.</p>
+  <p class="footer-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
 </footer>
 </div>
 </div>
@@ -1006,8 +959,7 @@ async function importFiles(files){if(busy)return;setBusy(true);let imported=0;
     addReport(text,file.name);imported++;
   }}catch(error){message(error instanceof SyntaxError?'Invalid JSON. Paste the full contents of latest.json.':error.message,true);}finally{setBusy(false);$('file').value='';}
 }
-// The map keeps every state visible while one is selected, so it is built without the state filter.
-function getRows({allStates=false}={}){const q=$('search').value.trim().toLowerCase(),state=allStates?'':$('state').value,chain=$('chain').value;
+function getRows(){const q=$('search').value.trim().toLowerCase(),state=$('state').value,chain=$('chain').value;
   return makeRows(active).filter(({theater:t})=>(!q||`${t.name} ${t.city} ${t.state}`.toLowerCase().includes(q))&&(!state||t.state===state)&&(!chain||t.chain===chain));
 }
 function order(groups){const sort=$('sort').value;return groups.sort((a,b)=>sort==='state'?(a.rows[0]?.theater.state??a.name).localeCompare(b.rows[0]?.theater.state??b.name)||a.name.localeCompare(b.name):sort==='name'?a.name.localeCompare(b.name):(b[sort==='gross'?'grossCents':sort]??-1)-(a[sort==='gross'?'grossCents':sort]??-1)||a.name.localeCompare(b.name));}
@@ -1024,27 +976,13 @@ function metrics(rows){const s=summarize(rows),partial=s.unpriced||s.unknown,sea
   $('headline-gross').innerHTML=seats?`<span class="label">Estimated gross</span><b>${esc(dollars(s.grossCents))}</b><span class="sub">${partial?'Counted, priced shows only':'Listed base prices'}, USD</span><div class="ticket-foot"><span>Average ticket <b>${avg===null?'—':esc(exactDollars(Math.round(avg)))}</b></span><span><b>${num(priced.length)}</b> priced shows</span></div>`:'<span class="label">Seat counts</span><b>—</b><span class="sub">This scan collected showtimes only</span>';
   const chains=new Set(rows.map(r=>r.theater.chain)).size,countedShare=s.shows?100*s.known/s.shows:0;
   const spark=(a,b=0)=>`<div class="spark" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,a))}%"></i>${b?`<i class="alt" style="width:${Math.max(0,Math.min(100,b))}%"></i>`:''}</div>`;
-  const items=[['Booked / held',num(s.booked),s.blockedRemoved?`${num(s.blockedRemoved)} blocked seats removed, raw ${num(s.bookedRaw)}`:`${num(s.available)} seats still available`,false,''],['Occupancy',pct(s.occupancy),`of ${num(s.capacity||null)} seats`,false,spark(s.occupancy??0)],['Theatres',num(s.theaters),`${num(s.shows)} shows · ${chains} chain${chains===1?'':'s'}`,false,''],['Counted shows',seats?`${num(s.known)} / ${num(s.shows)}`:'—',seats?(s.unknown?`${num(s.unknown)} unresolved, left out of totals`:'Every show counted'):'Seat data not requested',seats&&s.unknown>0,seats?spark(countedShare,100-countedShare):'']];
-  $('metrics').innerHTML=items.map(([name,value,note,warn,extra])=>`<div class="metric${warn?' warn':''}"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span>${extra}</div>`).join('');
+  const items=[['Booked / held',num(s.booked),s.blockedRemoved?`${num(s.blockedRemoved)} blocked seats removed, raw ${num(s.bookedRaw)}`:`${num(s.available)} seats still available`,false,''],['Occupancy',pct(s.occupancy),`of ${num(s.capacity||null)} seats`,false,spark(s.occupancy??0)],['Theatres',num(s.theaters),`${num(s.shows)} shows · ${chains} chain${chains===1?'':'s'}`,false,''],['Counted shows',seats?`${num(s.known)} / ${num(s.shows)}`:'—',seats?(s.unknown?{html:`<button class="metric-link" data-unresolved="1" aria-haspopup="dialog">${num(s.unknown)} unresolved, left out of totals</button>`}:'Every show counted'):'Seat data not requested',seats&&s.unknown>0,seats?spark(countedShare,100-countedShare):'']];
+  $('metrics').innerHTML=items.map(([name,value,note,warn,extra])=>`<div class="metric${warn?' warn':''}"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${note?.html??esc(note)}</span>${extra}</div>`).join('');
   $('theatre-count').textContent=s.theaters;$('show-count').textContent=s.shows;
   $('fineprint').textContent=`${s.flagged?`${s.flagged} show(s) use a labelled estimate rule. `:''}${s.unknown&&seats?`${s.unknown} unresolved show(s) are left out of totals. `:''}Booked/held are reserved or held seats on public seat maps, not confirmed sales. Gross uses listed adult/base prices and excludes fees, taxes and discounts. The ZIP search plan does not prove every US theatre was found.`;
 }
-// US tile map: [row, column] for each state on a 12-column grid.
-const TILES={AK:[0,0],ME:[0,11],WI:[1,6],VT:[1,10],NH:[1,11],WA:[2,1],ID:[2,2],MT:[2,3],ND:[2,4],MN:[2,5],IL:[2,6],MI:[2,7],NY:[2,9],MA:[2,10],OR:[3,1],NV:[3,2],WY:[3,3],SD:[3,4],IA:[3,5],IN:[3,6],OH:[3,7],PA:[3,8],NJ:[3,9],CT:[3,10],RI:[3,11],CA:[4,1],UT:[4,2],CO:[4,3],NE:[4,4],MO:[4,5],KY:[4,6],WV:[4,7],VA:[4,8],MD:[4,9],DE:[4,10],AZ:[5,2],NM:[5,3],KS:[5,4],AR:[5,5],TN:[5,6],NC:[5,7],SC:[5,8],DC:[5,9],OK:[6,4],LA:[6,5],MS:[6,6],AL:[6,7],GA:[6,8],HI:[7,0],TX:[7,4],FL:[7,9]};
-function tileMap(){const rows=getRows({allStates:true}),states=new Map(groupRows(rows,r=>r.theater.state).map(g=>[g.name,g])),max=Math.max(1,...[...states.values()].map(g=>g.grossCents??0)),selected=$('state').value;
-  const cells=Object.entries(TILES).map(([code,[r,c]])=>{const g=states.get(code);if(!g)return `<span class="tile empty" style="grid-area:${r+1}/${c+1}" aria-hidden="true">${code}</span>`;const p=Math.round(8+92*Math.sqrt((g.grossCents??0)/max));return `<button class="tile${p>55?' dark':''}${selected===code?' selected':''}" style="grid-area:${r+1}/${c+1};--p:${p}%" data-state="${code}" title="${esc(code)}: ${esc(dollars(g.grossCents))}, ${g.theaters} theatres, ${g.shows} shows" aria-label="${esc(code)} ${esc(dollars(g.grossCents))}">${code}</button>`;}).join('');
-  const top=[...states.values()].sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)).slice(0,3);
-  return `<div class="tilemap">${cells}</div><div class="map-legend"><span>Less</span><i></i><span>More gross</span><span style="margin-left:auto">${selected?'Tap the state again to clear':'Tap a state to filter'}</span></div><div class="map-top">${top.map(g=>`<div><span>${esc(g.name)}</span><b class="money">${dollars(g.grossCents)}</b><span>${g.theaters} theatres</span></div>`).join('')}</div>`;
-}
-const hourLabel=h=>{const x=h%24;return `${x%12||12} ${x<12?'AM':'PM'}`;};
-function hoursChart(rows){const day=active.date,buckets=new Map();
-  for(const r of rows){let h=Number(r.show.localDateTime.slice(11,13));if(r.show.localDateTime.slice(0,10)>day)h+=24;const b=buckets.get(h)??{shows:0,booked:0,gross:0};b.shows++;if(r.record&&r.record.status!=='unknown'){b.booked+=r.record.booked;b.gross+=r.record.grossCents??0;}buckets.set(h,b);}
-  if(!buckets.size)return '<p class="note">No showtimes in these filters.</p>';
-  const hours=[...buckets.keys()],lo=Math.min(...hours),hi=Math.max(...hours),max=Math.max(1,...[...buckets.values()].map(b=>b.booked));let peak=lo;
-  for(const [h,b] of buckets)if(b.booked>(buckets.get(peak)?.booked??-1))peak=h;
-  const cols=[];for(let h=lo;h<=hi;h++){const b=buckets.get(h)??{shows:0,booked:0,gross:0};cols.push(`<div class="hour" title="${hourLabel(h)}: ${b.shows} shows, ${num(b.booked)} booked, ${esc(dollars(b.gross))}"><div class="hour-track"><div class="hour-bar${h===peak?' peak':''}" style="--h:${b.booked?Math.max(2,b.booked/max*100):0}%">${b.booked?`<span>${num(b.booked)}</span>`:''}</div></div><small>${hourLabel(h)}</small></div>`);}
-  const pb=buckets.get(peak);
-  return `<div class="hours">${cols.join('')}</div><div class="hours-legend"><span>Booked/held by local start time. After-midnight shows count toward this day.</span><span>Busiest: <b>${hourLabel(peak)}</b>, ${pb.shows} shows, ${num(pb.booked)} booked</span></div>`;
+function topStates(rows,limit=8){const states=groupRows(rows,r=>r.theater.state).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1));
+  return `<div class="state-list">${states.slice(0,limit).map((g,i)=>`<div class="state-line"><span class="rank">${i+1}</span><b>${esc(g.name||'Unspecified')}</b><span class="money">${dollars(g.grossCents)}</span><span class="tiny-label">${g.theaters} theatres · ${g.shows} shows · ${num(g.booked)} booked · ${pct(g.occupancy)}</span></div>`).join('')}</div>${states.length>limit?`<div class="pagination"><span>${states.length} states in this report.</span><div class="toolbar"><button class="button" data-goto="states">See all states</button></div></div>`:''}`;
 }
 const FORMAT_COLORS={Standard:'#c3c8d2','3D':'#8e97a8',XD:'#b3122e',IMAX:'#1f3b8f','Dolby Cinema':'#0c101b',RPX:'#d97706','D-Box':'#6d28d9','4DX':'#0e7c66',ScreenX:'#be185d','Other PLF':'#64748b'};
 function formatShare(rows){const groups=formatGroups(rows),total=groups.reduce((n,g)=>n+(g.grossCents??0),0)||1;
@@ -1107,15 +1045,14 @@ function render(){if(!active)return;visibleRows=getRows();metrics(visibleRows);c
     const chains=groupRows(visibleRows,r=>r.theater.chain).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1));
     content.innerHTML=`<div class="grid">
       <section class="panel span-8"><div class="panel-head"><h2>Top theatres</h2><span class="note">${groups.length>10?`10 of ${groups.length}, `:''}sorted by ${esc($('sort').selectedOptions[0]?.textContent.toLowerCase()??'gross')}</span></div>${theatreTable(groups.slice(0,10),true)}${groups.length>10?'<div class="pagination"><span>Every theatre is under Theatres.</span><div class="toolbar"><button class="button" data-goto="theatres">See all theatres</button></div></div>':''}</section>
-      <div class="stack span-4"><section class="panel"><div class="panel-head"><h2>Where it’s selling</h2><span class="note">Estimated gross by state</span></div>${tileMap()}</section>
+      <div class="stack span-4"><section class="panel"><div class="panel-head"><h2>Top states</h2><span class="note">By estimated gross</span></div>${topStates(visibleRows)}</section>
       <section class="panel"><div class="panel-head"><h2>Chains</h2></div>${chains.map(c=>`<div class="chain-row"><b>${esc(c.name)}</b><span class="money">${dollars(c.grossCents)}</span><span class="tiny-label">${c.theaters} theatres, ${c.shows} shows</span><span class="tiny-label right">${num(c.booked)} booked, ${pct(c.occupancy)}</span></div>`).join('')}</section></div>
-      <section class="panel span-7"><div class="panel-head"><h2>Showtimes by hour</h2></div>${hoursChart(visibleRows)}</section>
-      <section class="panel span-5"><div class="panel-head"><h2>Formats</h2><span class="note">Share of estimated gross</span></div>${formatShare(visibleRows)}${formatTable(visibleRows)}</section>
+      <section class="panel span-12"><div class="panel-head"><h2>Formats</h2><span class="note">Share of estimated gross</span></div>${formatShare(visibleRows)}${formatTable(visibleRows)}</section>
     </div>`;
   }else if(tab==='growth'){content.innerHTML=growthView();
   }else if(tab==='theatres'){const size=pageSize();page=Math.min(page,Math.max(0,Math.ceil(groups.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Theatres</h2><span class="note">Open a theatre to see every show</span></div>${theatreTable(groups.slice(page*size,page*size+size))}${pagination(groups.length)}</section>`;
   }else if(tab==='shows'){const sort=$('sort').value,size=pageSize();const rows=[...visibleRows].sort((a,b)=>sort==='gross'?(b.record?.grossCents??-1)-(a.record?.grossCents??-1):sort==='booked'?(b.record?.booked??-1)-(a.record?.booked??-1):sort==='occupancy'?(b.record?.occupancy??-1)-(a.record?.occupancy??-1):`${a.theater[sort==='state'?'state':'name']} ${a.show.localDateTime}`.localeCompare(`${b.theater[sort==='state'?'state':'name']} ${b.show.localDateTime}`));page=Math.min(page,Math.max(0,Math.ceil(rows.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Shows</h2><span class="note">Times are local to each theatre. Tap a time to open the show on Fandango.</span></div><div class="scroll">${showTable(rows.slice(page*size,page*size+size))}</div>${pagination(rows.length)}</section>`;
-  }else if(tab==='states'){const states=groupRows(visibleRows,r=>r.theater.state).sort((a,b)=>a.name.localeCompare(b.name));content.innerHTML=`<div class="grid"><section class="panel span-5"><div class="panel-head"><h2>Map</h2><span class="note">Estimated gross by state</span></div>${tileMap()}</section><section class="panel span-7"><div class="panel-head"><h2>States</h2><span class="note">Alphabetical</span></div><div class="scroll"><table class="rtable"><thead><tr><th>State</th><th class="numeric">Theatres</th><th class="numeric">Shows</th><th class="numeric">Booked / seats</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${states.map(s=>`<tr><td class="primary"><b>${esc(s.name||'Unspecified')}</b></td>${cell('Theatres',s.theaters,'numeric')}${cell('Shows',s.shows,'numeric')}${cell('Booked / seats',`${num(s.booked)} / ${num(s.capacity||null)}`,'numeric')}${cell('Occupancy',pct(s.occupancy),'numeric')}${cell('Est. gross',`<span class="money">${dollars(s.grossCents)}</span>`,'numeric')}</tr>`).join('')}</tbody></table></div></section></div>`;
+  }else if(tab==='states'){const states=groupRows(visibleRows,r=>r.theater.state).sort((a,b)=>a.name.localeCompare(b.name));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>States</h2><span class="note">Alphabetical</span></div><div class="scroll"><table class="rtable"><thead><tr><th>State</th><th class="numeric">Theatres</th><th class="numeric">Shows</th><th class="numeric">Booked / seats</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${states.map(s=>`<tr><td class="primary"><b>${esc(s.name||'Unspecified')}</b></td>${cell('Theatres',s.theaters,'numeric')}${cell('Shows',s.shows,'numeric')}${cell('Booked / seats',`${num(s.booked)} / ${num(s.capacity||null)}`,'numeric')}${cell('Occupancy',pct(s.occupancy),'numeric')}${cell('Est. gross',`<span class="money">${dollars(s.grossCents)}</span>`,'numeric')}</tr>`).join('')}</tbody></table></div></section>`;
   }else{
     const c=active.coverage,note=(title,text)=>`<details><summary>${title}</summary><p>${text}</p></details>`;
     content.innerHTML=`${warningList(visibleRows)}${suggestionList()}<section class="panel"><div class="panel-head"><h2>How these numbers work</h2></div><div class="notes-list">
@@ -1155,8 +1092,13 @@ $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 const transition=update=>document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches?document.startViewTransition(update):update();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.tab)return;transition(()=>{tab=b.dataset.tab;page=0;render();});if(smallScreen.matches)window.scrollTo({top:0,behavior:'smooth'});});
-$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.state){const code=button.dataset.state;$('state').value=$('state').value===code?'':code;page=0;transition(render);}else if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
+$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
 $('content').addEventListener('change',e=>{if(e.target.id==='compare-with'){compareKey=e.target.value;compareError='';page=0;render();}});
+// "N unresolved" opens every unresolved show in the current filters at once.
+$('metrics').addEventListener('click',e=>{if(!e.target.closest('[data-unresolved]'))return;const rows=visibleRows.filter(r=>!r.record||r.record.status==='unknown').sort((a,b)=>a.theater.state.localeCompare(b.theater.state)||a.theater.name.localeCompare(b.theater.name)||a.show.localDateTime.localeCompare(b.show.localDateTime));if(!rows.length)return;
+  const reasons=new Map();for(const r of rows){const k=reasonText(r.record?.reason??'not-requested');reasons.set(k,(reasons.get(k)??0)+1);}
+  $('detail-title').textContent=`${rows.length} unresolved show${rows.length===1?'':'s'}`;$('detail-meta').textContent=`Left out of booked, occupancy and gross. ${[...reasons].map(([k,n])=>`${n} ${k.toLowerCase()}`).join(' · ')}`;
+  $('detail-content').innerHTML=`<table class="rtable"><thead><tr><th>Show and theatre</th><th>Chain</th><th>Format</th><th>Why it is unresolved</th></tr></thead><tbody>${rows.map(({theater:t,show:x,record:r})=>`<tr><td class="primary">${x.bookingUrl?`<a class="showtime" href="${esc(x.bookingUrl)}" target="_blank" rel="noopener noreferrer" title="Open this show on Fandango">${localTime(x.localDateTime)}</a>`:`<span class="showtime">${localTime(x.localDateTime)}</span>`}<span class="location">${esc(t.name)}, ${esc(t.city)}, ${esc(t.state)}</span></td>${cell('Chain',`<b>${esc(t.chain)}</b><span class="location">Theatre ID ${esc(t.id)}</span>`)}${cell('Format',`${formatChip(x.format)}${r?.screen?`<span class="screen">Screen ${esc(r.screen)}</span>`:''}`)}${cell('Why it is unresolved',`<span class="badge bad">${esc(reasonText(r?.reason??'not-requested'))}</span>`)}</tr>`).join('')}</tbody></table>`;$('detail').showModal();});
 $('detail-close').onclick=()=>$('detail').close();$('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}});
 $('toggle-import').onclick=()=>{$('importer').hidden=!$('importer').hidden;$('toggle-import').setAttribute('aria-expanded',String(!$('importer').hidden));if(!$('importer').hidden)$('choose').focus();};
 const DOWNLOAD_LABEL=$('download-report').innerHTML;

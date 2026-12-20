@@ -4,24 +4,9 @@
 </head><body>
 <a href="#workspace" class="skip-link">Skip to the report</a>
 <div class="shell">
-<aside class="rail no-print" aria-label="Site">
-  <div class="brand rail-brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
-  <nav class="tabs" aria-label="Report views">
-    <button class="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span class="tab-label">Overview</span><span class="tab-short" aria-hidden="true">Overview</span></button>
-    <button class="tab" data-tab="theatres" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M7 20v-7h10v7M3 20h18"/></svg><span class="tab-label">Theatres</span><span class="tab-short" aria-hidden="true">Theatres</span><span id="theatre-count" class="tab-count"></span></button>
-    <button class="tab" data-tab="shows" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 5v12"/></svg><span class="tab-label">Shows</span><span class="tab-short" aria-hidden="true">Shows</span><span id="show-count" class="tab-count"></span></button>
-    <button class="tab" data-tab="states" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="tab-label">States</span><span class="tab-short" aria-hidden="true">States</span></button>
-    <button class="tab" data-tab="growth" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="tab-label">Sales growth</span><span class="tab-short" aria-hidden="true">Growth</span></button>
-    <button class="tab" data-tab="notes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tab-label">Data notes</span><span class="tab-short" aria-hidden="true">Notes</span></button>
-  </nav>
-  <div class="rail-foot">
-    <button class="rail-link" id="help-open">How it works</button>
-    <p class="rail-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
-  </div>
-</aside>
 <div class="stage">
 <header class="topbar">
-  <div class="brand brand-inline"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">USA BOXOFFICE</span></div>
   <section id="history" class="history-panel no-print" hidden aria-label="Report history">
     <details id="history-menu" class="history-menu">
       <summary id="history-trigger">Choose a completed scan</summary>
@@ -33,6 +18,7 @@
     <button class="icon-button" id="refresh-history" hidden aria-label="Refresh report history" title="Refresh report history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </section>
   <nav class="topbar-actions no-print" aria-label="Report actions">
+    <button class="quiet" id="help-open">How it works</button>
     <button class="button" id="toggle-import" aria-expanded="true">Import</button>
     <button class="button primary" id="download-report" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12"/></svg><span>Download report</span></button>
   </nav>
@@ -74,6 +60,14 @@
     </div>
     <div class="metrics" id="metrics"></div>
     <div class="viewbar no-print">
+      <nav class="tabs" aria-label="Report views">
+    <button class="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg><span class="tab-label">Overview</span><span class="tab-short" aria-hidden="true">Overview</span></button>
+    <button class="tab" data-tab="theatres" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l9-5 9 5v11M7 20v-7h10v7M3 20h18"/></svg><span class="tab-label">Theatres</span><span class="tab-short" aria-hidden="true">Theatres</span><span id="theatre-count" class="tab-count"></span></button>
+    <button class="tab" data-tab="shows" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 5v12"/></svg><span class="tab-label">Shows</span><span class="tab-short" aria-hidden="true">Shows</span><span id="show-count" class="tab-count"></span></button>
+    <button class="tab" data-tab="states" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="tab-label">States</span><span class="tab-short" aria-hidden="true">States</span></button>
+    <button class="tab" data-tab="growth" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="tab-label">Sales growth</span><span class="tab-short" aria-hidden="true">Growth</span></button>
+    <button class="tab" data-tab="notes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg><span class="tab-label">Data notes</span><span class="tab-short" aria-hidden="true">Notes</span></button>
+  </nav>
       <div class="filters">
         <label class="field field-search"><span class="field-label">Search</span><input id="search" type="search" placeholder="Theatre, city or state"></label>
         <label class="field"><span class="field-label">State</span><select id="state"><option value="">All states</option></select></label>
@@ -87,6 +81,7 @@
 </main>
 <footer class="site-footer">
   <p><b>USA BOXOFFICE</b> is an independent report viewer, not affiliated with Fandango. Booked/held and gross are estimates from public seat maps.</p>
+  <p class="footer-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
 </footer>
 </div>
 </div>

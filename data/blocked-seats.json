@@ -29,6 +29,7 @@
     {"theaterId": "aaxgt", "theater": "Cinemark Towson and XD", "screen": "14", "seats": ["E5", "E10", "E11", "E15"], "note": "R in all 3 Kaaka (Jan 12 2027) shows on screen 14; owner confirmed 2026-12-19"},
     {"theaterId": "aayoy", "theater": "Cinemark North McKinney and XD", "screen": "10", "seats": ["B1", "C1"], "note": "R in all 4 Kaaka (Jan 12 2027) shows on screen 10; owner confirmed 2026-12-19"},
     {"theaterId": "aacbt", "theater": "Cinemark Dallas XD and IMAX", "screen": "5", "seats": ["B28"], "note": "R in all 10 shows of both Jan 11/12 2027 movies; owner confirmed 2026-12-19"},
+    {"theaterId": "aacbt", "theater": "Cinemark Dallas XD and IMAX", "screen": "1", "seats": ["A14"], "note": "R in all 3 DADA Dec 23 shows on this screen; owner confirmed 2026-12-19"},
     {"theaterId": "aawfx", "theater": "Cinemark Frisco Square and XD", "screen": "1", "seats": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12"], "note": "Whole front row A; R in all 8 shows of both Jan 11/12 2027 movies; owner confirmed 2026-12-19"},
     {"theaterId": "aaili", "theater": "Cinemark Tinseltown Jacksonville and XD", "screen": "1", "seats": ["F1", "F2", "F25"], "note": "R in all 7 shows of both Jan 11/12 2027 movies; owner confirmed 2026-12-19"},
     {"theaterId": "aaujk", "theater": "Cinemark The Greene 14 and IMAX", "screen": "13", "seats": ["H7", "H8"], "note": "R in all 7 shows of both Jan 11/12 2027 movies; owner confirmed 2026-12-19"},

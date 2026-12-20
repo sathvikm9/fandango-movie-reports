@@ -70,6 +70,9 @@ test('sales growth compares only shows known in both scans, by theatre and forma
   assert.deepEqual(g.theatres.map(x=>[x.name,x.bookedChange]),[['b',30],['a',14]]);
   assert.deepEqual(g.formats.map(x=>[x.name,x.shows,x.bookedChange]),[['XD',1,30],['Standard',2,14]]);
   assert.equal(g.previousCheckedAt,'2026-12-18T16:00:00Z');
+  assert.deepEqual(g.shows.map(x=>[x.show.id,x.bookedChange,x.grossChange]),[['s1',15,30000],['s2',-1,-2000],['x1',30,null]],'per-show changes back the ticket and gross lists');
+  assert.deepEqual([g.added.map(x=>x.show.id),g.removed.map(x=>x.show.id),g.unknownShows.map(x=>x.show.id)],[['new'],['gone'],['x2']]);
+  assert.equal(g.unknownShows[0].before.status,'unknown');
   const filtered=salesGrowth(makeRows(after).filter(r=>r.theater.id==='a'),before);
   assert.deepEqual([filtered.total.bookedChange,filtered.removedShows,filtered.newShows],[14,0,0],'filters apply to both scans');
 });

@@ -105,17 +105,19 @@ export function comparisonCandidates(active,activeKey,options){
 export function salesGrowth(rows,previous){
   const before=new Map(makeRows(previous).map(row=>[row.theater.id+':'+row.show.id,row]));
   const current=new Set(rows.map(row=>row.theater.id+':'+row.show.id)),theatres=new Set(rows.map(row=>row.theater.id));
-  const compared=[];let newShows=0,notComparable=0;
+  const compared=[],added=[],unknownShows=[];let newShows=0,notComparable=0;
   for(const row of rows){
     const prior=before.get(row.theater.id+':'+row.show.id);
-    if(!prior){newShows++;continue;}
+    if(!prior){newShows++;added.push(row);continue;}
     const a=prior.record,b=row.record;
-    if(!a||!b||a.status==='unknown'||b.status==='unknown'){notComparable++;continue;}
+    if(!a||!b||a.status==='unknown'||b.status==='unknown'){notComparable++;unknownShows.push({...row,before:a});continue;}
     const priced=a.grossCents!==null&&b.grossCents!==null;
     compared.push({...row,bookedBefore:a.booked,bookedNow:b.booked,bookedChange:b.booked-a.booked,grossChange:priced?b.grossCents-a.grossCents:null});
   }
   const total=items=>{const priced=items.filter(x=>x.grossChange!==null);return {shows:items.length,bookedBefore:items.reduce((n,x)=>n+x.bookedBefore,0),bookedNow:items.reduce((n,x)=>n+x.bookedNow,0),bookedChange:items.reduce((n,x)=>n+x.bookedChange,0),grossChange:priced.length?priced.reduce((n,x)=>n+x.grossChange,0):null,unpriced:items.length-priced.length};};
   const group=key=>{const map=new Map();for(const item of compared){const k=key(item);if(!map.has(k))map.set(k,[]);map.get(k).push(item);}return [...map].map(([name,items])=>({name,theater:items[0].theater,...total(items)})).sort((a,b)=>b.bookedChange-a.bookedChange||(b.grossChange??-Infinity)-(a.grossChange??-Infinity)||a.name.localeCompare(b.name));};
+  // Per-show lists back the clickable growth figures; the counts stay as before.
+  const removed=[...before.values()].filter(row=>theatres.has(row.theater.id)&&!current.has(row.theater.id+':'+row.show.id));
   return {previousCheckedAt:previous.checkedAt,total:total(compared),theatres:group(x=>x.theater.id),formats:group(x=>x.show.format.trim()||'Unspecified'),newShows,notComparable,
-    removedShows:[...before.values()].filter(row=>theatres.has(row.theater.id)&&!current.has(row.theater.id+':'+row.show.id)).length};
+    removedShows:removed.length,shows:compared,added,removed,unknownShows};
 }

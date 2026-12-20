@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bvynosPMsyYRsEc2uz4+xjGBvVn8vsjVoN/zk+ZXsIw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/fJMngDmIpkZjfMdNlT4RePH5lJQHLnuQ06H/atIpXg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
 <style>/* USA BOXOFFICE report viewer. Light, full-width app shell: a navigation rail, a hero where the movie
    title and a ticket-stub gross lead, a quiet figure band, then a twelve-column grid of panels.
    One bold element (the ticket); everything else is white surfaces, hairlines and tabular figures.
@@ -251,6 +251,18 @@ a.showtime:hover{color:var(--red)}
 .compare-field{max-width:360px;margin-bottom:18px}
 .growth-metrics{margin-bottom:8px;box-shadow:none;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));grid-auto-columns:auto}
 .growth-metrics .metric-note{white-space:normal}
+.metric-button{position:relative;border:0;background:var(--surface);text-align:left;color:inherit;cursor:pointer;transition:background .15s}
+.metric-button:hover{background:var(--surface-2)}
+.metric-button:focus-visible{outline-offset:-3px}
+.metric-more{margin-top:10px;color:var(--red);font-size:12.5px;font-weight:700}
+.metric-more::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg) translateY(-1px)}
+.metric-button:hover .metric-more{color:var(--red-deep)}
+.sheet-section+.sheet-section{margin-top:8px}
+.sheet-section h3{display:flex;align-items:center;gap:8px;margin:20px 0 6px;font:740 16px/1.3 var(--figure)}
+.sheet-section h3 .count{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--sunken);font-size:12px;font-weight:700;color:var(--ink-2)}
+.sheet-hint{margin-bottom:6px}
+.sheet-empty{padding:6px 0 10px}
+td.sorted b{font-size:15px}
 .fineprint{margin-top:22px;max-width:110ch;color:var(--faint);font-size:12.5px}
 .site-footer{padding:22px var(--edge) 30px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
 
@@ -792,19 +804,21 @@ function comparisonCandidates(active,activeKey,options){
 function salesGrowth(rows,previous){
   const before=new Map(makeRows(previous).map(row=>[row.theater.id+':'+row.show.id,row]));
   const current=new Set(rows.map(row=>row.theater.id+':'+row.show.id)),theatres=new Set(rows.map(row=>row.theater.id));
-  const compared=[];let newShows=0,notComparable=0;
+  const compared=[],added=[],unknownShows=[];let newShows=0,notComparable=0;
   for(const row of rows){
     const prior=before.get(row.theater.id+':'+row.show.id);
-    if(!prior){newShows++;continue;}
+    if(!prior){newShows++;added.push(row);continue;}
     const a=prior.record,b=row.record;
-    if(!a||!b||a.status==='unknown'||b.status==='unknown'){notComparable++;continue;}
+    if(!a||!b||a.status==='unknown'||b.status==='unknown'){notComparable++;unknownShows.push({...row,before:a});continue;}
     const priced=a.grossCents!==null&&b.grossCents!==null;
     compared.push({...row,bookedBefore:a.booked,bookedNow:b.booked,bookedChange:b.booked-a.booked,grossChange:priced?b.grossCents-a.grossCents:null});
   }
   const total=items=>{const priced=items.filter(x=>x.grossChange!==null);return {shows:items.length,bookedBefore:items.reduce((n,x)=>n+x.bookedBefore,0),bookedNow:items.reduce((n,x)=>n+x.bookedNow,0),bookedChange:items.reduce((n,x)=>n+x.bookedChange,0),grossChange:priced.length?priced.reduce((n,x)=>n+x.grossChange,0):null,unpriced:items.length-priced.length};};
   const group=key=>{const map=new Map();for(const item of compared){const k=key(item);if(!map.has(k))map.set(k,[]);map.get(k).push(item);}return [...map].map(([name,items])=>({name,theater:items[0].theater,...total(items)})).sort((a,b)=>b.bookedChange-a.bookedChange||(b.grossChange??-Infinity)-(a.grossChange??-Infinity)||a.name.localeCompare(b.name));};
+  // Per-show lists back the clickable growth figures; the counts stay as before.
+  const removed=[...before.values()].filter(row=>theatres.has(row.theater.id)&&!current.has(row.theater.id+':'+row.show.id));
   return {previousCheckedAt:previous.checkedAt,total:total(compared),theatres:group(x=>x.theater.id),formats:group(x=>x.show.format.trim()||'Unspecified'),newShows,notComparable,
-    removedShows:[...before.values()].filter(row=>theatres.has(row.theater.id)&&!current.has(row.theater.id+':'+row.show.id)).length};
+    removedShows:removed.length,shows:compared,added,removed,unknownShows};
 }
 
 function ordinal(day){const n=Number(day),last=n%100;return `${n}${last>=11&&last<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]??'th')}`;}
@@ -1038,6 +1052,39 @@ async function loadComparison(option){
   }catch(error){if(request===compareRequest)compareError=`Could not open the earlier scan: ${error.message}`;}
   if(request===compareRequest){compareLoadingKey=null;if(tab==='growth')render();}
 }
+let lastGrowth=null;
+// Show lists behind the clickable growth figures.
+const showCell=s=>`${s.bookingUrl?`<a class="showtime" href="${esc(s.bookingUrl)}" target="_blank" rel="noopener noreferrer" title="Open this show on Fandango">${localTime(s.localDateTime)}</a>`:`<span class="showtime">${localTime(s.localDateTime)}</span>`}<span class="location">${esc(new Date(s.localDateTime.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}))}</span>`;
+const theatreCell=t=>cell('Theatre',`<b>${esc(t.name)}</b><span class="location">${esc(t.city)}, ${esc(t.state)} · ${esc(t.chain)}</span>`);
+const formatCell=(s,r)=>cell('Format',`${formatChip(s.format)}${r?.screen?`<span class="screen">Screen ${esc(r.screen)}</span>`:''}`);
+const countText=r=>!r?'Not requested':r.status==='unknown'?'Unknown':num(r.booked);
+function growthTable(items,{sortBy}){
+  if(!items.length)return '<p class="note sheet-empty">None.</p>';
+  return `<div class="scroll"><table class="rtable"><thead><tr><th>Show</th><th>Theatre</th><th>Format</th><th class="numeric">Earlier</th><th class="numeric">Now</th><th class="numeric">Change</th><th class="numeric">Gross change</th></tr></thead><tbody>${items.map(x=>`<tr><td class="primary">${showCell(x.show)}</td>${theatreCell(x.theater)}${formatCell(x.show,x.record)}${cell('Earlier',num(x.bookedBefore),'numeric')}${cell('Now',num(x.bookedNow),'numeric')}${cell('Change',`<b>${signed(x.bookedChange)}</b>`,`numeric ${changeClass(x.bookedChange)}${sortBy==='tickets'?' sorted':''}`)}${cell('Gross change',`<b>${signedDollars(x.grossChange)}</b>`,`numeric ${changeClass(x.grossChange)}${sortBy==='gross'?' sorted':''}`)}</tr>`).join('')}</tbody></table></div>`;
+}
+function listTable(items,{label,record}){
+  if(!items.length)return '<p class="note sheet-empty">None.</p>';
+  return `<div class="scroll"><table class="rtable"><thead><tr><th>Show</th><th>Theatre</th><th>Format</th><th class="numeric">${label}</th><th class="numeric">Est. gross</th></tr></thead><tbody>${items.map(x=>{const r=record(x);return `<tr><td class="primary">${showCell(x.show)}</td>${theatreCell(x.theater)}${formatCell(x.show,r)}${cell(label,`${num(r?.booked)} / ${num(r?.capacity)}`,'numeric')}${cell('Est. gross',`<span class="money">${dollars(r?.grossCents)}</span>`,'numeric')}</tr>`;}).join('')}</tbody></table></div>`;
+}
+function unknownTable(items){
+  if(!items.length)return '<p class="note sheet-empty">None.</p>';
+  return `<div class="scroll"><table class="rtable"><thead><tr><th>Show</th><th>Theatre</th><th>Format</th><th class="numeric">Earlier</th><th class="numeric">Now</th><th>Why</th></tr></thead><tbody>${items.map(x=>{const why=[x.before?.status==='unknown'?`Earlier: ${reasonText(x.before.reason??'unknown')}`:'',x.record?.status==='unknown'?`Now: ${reasonText(x.record.reason??'unknown')}`:'',!x.before?'Earlier: not requested':'',!x.record?'Now: not requested':''].filter(Boolean);return `<tr><td class="primary">${showCell(x.show)}</td>${theatreCell(x.theater)}${formatCell(x.show,x.record)}${cell('Earlier',countText(x.before),'numeric')}${cell('Now',countText(x.record),'numeric')}${cell('Why',why.map(w=>`<span class="location">${esc(w)}</span>`).join(''))}</tr>`;}).join('')}</tbody></table></div>`;
+}
+const sheetSection=(title,count,body)=>`<section class="sheet-section"><h3>${title}<span class="count">${num(count)}</span></h3>${body}</section>`;
+function openGrowthList(kind){const g=lastGrowth;if(!g)return;const since=`Since ${clock(g.previousCheckedAt,'America/Chicago')} CT`;
+  const byTickets=(a,b)=>b.bookedChange-a.bookedChange||(b.grossChange??0)-(a.grossChange??0);
+  if(kind==='tickets'){const up=g.shows.filter(x=>x.bookedChange>0).sort(byTickets),down=g.shows.filter(x=>x.bookedChange<0).sort((a,b)=>a.bookedChange-b.bookedChange),same=g.shows.length-up.length-down.length;
+    $('detail-title').textContent=`Ticket changes ${signed(g.total.bookedChange)}`;$('detail-meta').textContent=`${since} · ${num(up.length)} shows gained · ${num(down.length)} dropped · ${num(same)} unchanged`;
+    $('detail-content').innerHTML=sheetSection('Gained tickets',up.length,growthTable(up,{sortBy:'tickets'}))+sheetSection('Dropped tickets',down.length,`${down.length?'<p class="note sheet-hint">A drop is usually a temporary hold that expired or a refund.</p>':''}${growthTable(down,{sortBy:'tickets'})}`);
+  }else if(kind==='gross'){const priced=g.shows.filter(x=>x.grossChange!==null&&x.grossChange!==0),up=priced.filter(x=>x.grossChange>0).sort((a,b)=>b.grossChange-a.grossChange),down=priced.filter(x=>x.grossChange<0).sort((a,b)=>a.grossChange-b.grossChange),unpriced=g.shows.filter(x=>x.grossChange===null);
+    $('detail-title').textContent=`Gross changes ${signedDollars(g.total.grossChange)}`;$('detail-meta').textContent=`${since} · ${num(up.length)} shows up · ${num(down.length)} down${unpriced.length?` · ${num(unpriced.length)} without prices left out`:''}`;
+    $('detail-content').innerHTML=sheetSection('Gross up',up.length,growthTable(up,{sortBy:'gross'}))+sheetSection('Gross down',down.length,growthTable(down,{sortBy:'gross'}))+(unpriced.length?sheetSection('Without prices',unpriced.length,growthTable(unpriced,{sortBy:'tickets'})):'');
+  }else{const order=(a,b)=>a.theater.name.localeCompare(b.theater.name)||a.show.localDateTime.localeCompare(b.show.localDateTime);
+    $('detail-title').textContent=`Shows not compared ${num(g.added.length+g.removed.length+g.unknownShows.length)}`;$('detail-meta').textContent=`${since} · left out of the change`;
+    $('detail-content').innerHTML=sheetSection('New shows',g.added.length,listTable([...g.added].sort(order),{label:'Tickets now',record:x=>x.record}))+sheetSection('No longer listed',g.removed.length,`${g.removed.length?'<p class="note sheet-hint">Values from the earlier scan. The show may have been cancelled or moved.</p>':''}${listTable([...g.removed].sort(order),{label:'Tickets earlier',record:x=>x.record})}`)+sheetSection('Unknown in a scan',g.unknownShows.length,unknownTable([...g.unknownShows].sort(order)));
+  }
+  $('detail').showModal();$('detail-content').scrollTop=0;
+}
 function growthView(){
   const panel=body=>`<section class="panel growth"><div class="panel-head"><h2>Sales growth</h2><span class="note">Change since an earlier scan of the same movie, date and scope</span></div>${body}</section>`;
   if(active.mode!=='seats')return panel('<p>Sales growth needs seat counts. This report is showtimes only.</p>');
@@ -1052,12 +1099,12 @@ function growthView(){
     if(compareLoadingKey!==compareKey)queueMicrotask(()=>loadComparison(option));
     return panel(`${picker}<p>Opening the earlier scan…</p>`);
   }
-  const g=salesGrowth(visibleRows,previous),t=g.total,size=pageSize();
+  const g=lastGrowth=salesGrowth(visibleRows,previous),t=g.total,size=pageSize();
   page=Math.min(page,Math.max(0,Math.ceil(g.theatres.length/size)-1));
-  const cards=[['Booked / held change',signed(t.bookedChange),`${num(t.bookedBefore)} → ${num(t.bookedNow)} on ${num(t.shows)} shows compared`,true],['Est. gross change',signedDollars(t.grossChange),t.unpriced?`${t.unpriced} compared show(s) without prices left out`:'Listed base prices · USD'],['Time between scans',duration(Date.parse(active.checkedAt)-Date.parse(g.previousCheckedAt)),`Earlier scan ${clock(g.previousCheckedAt,'America/Chicago')} CT`],['Shows not compared',num(g.newShows+g.removedShows+g.notComparable),`${g.newShows} new · ${g.removedShows} no longer listed · ${g.notComparable} unknown in a scan`]];
+  const cards=[['Booked / held change',signed(t.bookedChange),`${num(t.bookedBefore)} → ${num(t.bookedNow)} on ${num(t.shows)} shows compared`,'tickets'],['Est. gross change',signedDollars(t.grossChange),t.unpriced?`${t.unpriced} compared show(s) without prices left out`:'Listed base prices · USD','gross'],['Time between scans',duration(Date.parse(active.checkedAt)-Date.parse(g.previousCheckedAt)),`Earlier scan ${clock(g.previousCheckedAt,'America/Chicago')} CT`,''],['Shows not compared',num(g.newShows+g.removedShows+g.notComparable),`${g.newShows} new · ${g.removedShows} no longer listed · ${g.notComparable} unknown in a scan`,'changes']];
   const row=x=>`${cell('Shows compared',num(x.shows),'numeric')}${cell('Earlier',num(x.bookedBefore),'numeric')}${cell('Now',num(x.bookedNow),'numeric')}${cell('Change',`<b>${signed(x.bookedChange)}</b>`,`numeric ${changeClass(x.bookedChange)}`)}${cell('Gross change',`${signedDollars(x.grossChange)}${x.unpriced?'<span class="location">Partly priced</span>':''}`,`numeric ${changeClass(x.grossChange)}`)}`;
   const head=first=>`<thead><tr>${first}<th class="numeric">Shows compared</th><th class="numeric">Earlier</th><th class="numeric">Now</th><th class="numeric">Change</th><th class="numeric">Gross change</th></tr></thead>`;
-  return panel(`${picker}<div class="metrics growth-metrics">${cards.map(([name,value,note])=>`<div class="metric"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span></div>`).join('')}</div>
+  return panel(`${picker}<div class="metrics growth-metrics">${cards.map(([name,value,note,list])=>list?`<button class="metric metric-button" data-growth="${list}" aria-haspopup="dialog"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span><span class="metric-more">See shows</span></button>`:`<div class="metric"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span></div>`).join('')}</div>
     <p class="growth-note">Only shows with seat counts in both scans are compared. New shows, shows no longer listed and unknown maps are left out of the change, so a missing map never looks like a sale or a drop. Booked/held includes temporary holds, so a small drop can happen when holds expire. Current filters apply.</p>
     <h3>By format</h3><div class="scroll"><table class="rtable">${head('<th>Format</th>')}<tbody>${g.formats.map(f=>`<tr><td class="primary">${formatChip(f.name)}</td>${row(f)}</tr>`).join('')}<tr class="total-row"><td class="primary"><b>All formats</b></td>${row(t)}</tr></tbody></table></div>
     <h3>By theatre</h3><div class="scroll"><table class="rtable">${head('<th>#</th><th>Theatre</th>')}<tbody>${g.theatres.slice(page*size,page*size+size).map((x,i)=>`<tr><td class="rank">${page*size+i+1}</td><td class="primary"><button class="link theatre-name" data-theatre="${esc(x.theater.id)}">${esc(x.theater.name)}</button><span class="location">${esc(x.theater.city)}, ${esc(x.theater.state)} · ${esc(x.theater.chain)}</span></td>${row(x)}</tr>`).join('')}</tbody></table></div>${pagination(g.theatres.length)}`);
@@ -1119,7 +1166,7 @@ $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 const transition=update=>document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches?document.startViewTransition(update):update();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.tab)return;transition(()=>{tab=b.dataset.tab;page=0;render();});if(smallScreen.matches)window.scrollTo({top:0,behavior:'smooth'});});
-$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;{const atp=atpCents(rows);$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows${atp===null?'':` · ATP ${exactDollars(atp)}`}`;}$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
+$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.growth){openGrowthList(button.dataset.growth);}else if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;{const atp=atpCents(rows);$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows${atp===null?'':` · ATP ${exactDollars(atp)}`}`;}$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
 $('content').addEventListener('change',e=>{if(e.target.id==='compare-with'){compareKey=e.target.value;compareError='';page=0;render();}});
 // "N unresolved" opens every unresolved show in the current filters at once.
 $('metrics').addEventListener('click',e=>{if(!e.target.closest('[data-unresolved]'))return;// Real failures (sold out, theatre errors, disagreements) first; general admission, which has no seat map at all, last.

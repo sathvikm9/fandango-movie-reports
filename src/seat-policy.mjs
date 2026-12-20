@@ -46,6 +46,12 @@ export function reconcileRecord(record){
     const upper=capacity-providerAvailable;
     return {...audit,status:'availability-differs',capacity:total,available:open,booked:rawReserved,blocked:nonSale,occupancy:rawReserved/total*100,grossCents:rawReserved===0?0:rawGross,excludedMapPositions:0,excludedReservedPositions:0,unmappedCapacity:Math.max(0,capacity-total),bookedUpperBound:upper,capacityStatus:'map',availabilityBasis:'observed-map-only',countBasis:'map-reserved-with-provider-availability-gap',groups:record.groups??null,warnings:[`Fandango and the seat map disagree on available seats (Fandango ${providerAvailable} available, map ${open}; usually wheelchair spaces or undrawn seats). Booked/held counted from the ${rawReserved} R seat(s) on the map; Fandango's unavailable count allows at most ${upper}`]};
   }
+  // Fewer available on Fandango: both agree on the seat count, but Fandango shows a seat or two fewer available than the
+  // map (usually a seat taken between the two reads). Count the map's R seats and note the most that could be booked.
+  if(valid&&capacity===total&&providerAvailable<open&&capacity-providerAvailable>=rawReserved&&open-providerAvailable<=Math.max(2,Math.ceil(0.03*capacity))){
+    const upper=capacity-providerAvailable;
+    return {...audit,status:'availability-differs',capacity:total,available:open,booked:rawReserved,blocked:nonSale,occupancy:rawReserved/total*100,grossCents:rawReserved===0?0:rawGross,excludedMapPositions:0,excludedReservedPositions:0,unmappedCapacity:0,bookedUpperBound:upper,capacityStatus:'map',availabilityBasis:'observed-map-only',countBasis:'map-reserved-with-provider-availability-gap',groups:record.groups??null,warnings:[`Fandango shows ${open-providerAvailable} fewer available seat(s) than the seat map (Fandango ${providerAvailable}, map ${open}; usually a seat taken between the two reads). Booked/held counted from the ${rawReserved} R seat(s) on the map; Fandango's count allows at most ${upper}`]};
+  }
   if(!valid||capacity>total||providerAvailable!==open){
     return {...audit,status:'unknown',reason:'counting-discrepancy',capacity:null,booked:null,blocked:null,occupancy:null,grossCents:null,groups:null,warnings:['Seat map received, but provider/map totals cannot be reconciled; excluded from booked, occupancy and gross totals']};
   }

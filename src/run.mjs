@@ -10,6 +10,7 @@ import {recalculateReport} from './seat-policy.mjs';
 import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
 import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from './blocked-seats.mjs';
 import {validateSoldOutShows,applySoldOutShowsToReport} from './sold-out-shows.mjs';
+import {confirmScreenCapacity} from './screen-capacity.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -70,7 +71,7 @@ let saves=0;
 try{
   const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:recheckOnly?{complete:true,data:await recheckUnresolved(previous,{get:sourceClient(),previous:history,save:async p=>{if(p.attempted%10===1)console.log(JSON.stringify({movieId,date,recheck:p}));persist();}})}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,systemRetryDelayMs:120000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
   if(result.complete){
-    const data=applyBlockedSeatsToReport(applySoldOutShowsToReport(result.data,soldOutIndex),blockedIndex);
+    const data=applyBlockedSeatsToReport(confirmScreenCapacity(applySoldOutShowsToReport(result.data,soldOutIndex)),blockedIndex);
     data.blockedSeatSuggestions=suggestBlockedSeats(data,blockedIndex);
     if(movieTitle||previous?.movieTitle)data.movieTitle=movieTitle??previous.movieTitle;
     // Never replace readable completed seat data with an all-failed map batch.

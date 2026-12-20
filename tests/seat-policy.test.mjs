@@ -98,3 +98,13 @@ test('drawn-seats: Fandango available matches the drawn map, total also counts u
   assert.equal(upgraded.status,'drawn-seats');assert.equal(upgraded.booked,37);
   assert.equal(mergeHistory(null,{movieId:base.movieId,date:base.date,records:[upgraded]}).records.length,0,'not used as sold-out capacity history');
 });
+test('Fandango shows a seat fewer available than the map: R counted, upper bound noted',()=>{
+  // AMC Causeway 13, DADA Dec 23 5:45 PM: 69 drawn, 18 open, 51 R; Fandango 69 total, 17 available.
+  const saved={...base,countingVersion:3,status:'unknown',reason:'counting-discrepancy',booked:null,capacity:null,grossCents:null,priceCents:2000,mappedTotal:69,reportedTotal:69,reportedAvailable:17,available:18,rawMap:{positions:69,available:18,reserved:51,explicitNonSale:0,grossCents:102000}};
+  const r=recalculateReport({version:1,theaters:[],records:[saved]}).records[0];
+  assert.equal(r.status,'availability-differs');assert.equal(r.booked,51);assert.equal(r.bookedUpperBound,52);assert.equal(r.capacity,69);assert.equal(r.grossCents,102000);
+  // Bigger gaps, or totals that also disagree, stay unknown.
+  for(const raw of [{reportedAvailable:14},{reportedTotal:70,reportedAvailable:17}]){
+    const x=recalculateReport({version:1,theaters:[],records:[{...saved,...raw}]}).records[0];assert.equal(x.status,'unknown');assert.equal(x.booked,null);
+  }
+});

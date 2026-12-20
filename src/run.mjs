@@ -9,6 +9,7 @@ import {reports} from './report.mjs';
 import {recalculateReport} from './seat-policy.mjs';
 import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
 import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from './blocked-seats.mjs';
+import {validateSoldOutShows,applySoldOutShowsToReport} from './sold-out-shows.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -55,6 +56,8 @@ const metadata=load(new URL('../data/coverage.json',import.meta.url));
 const markets=load(new URL('../data/markets.json',import.meta.url));
 // Owner-audited blocked seats (theatre + screen + seat labels). A broken file stops the run before any request.
 const blockedIndex=validateBlockedSeats(load(new URL('../data/blocked-seats.json',import.meta.url))??{version:1,screens:[]});
+// Owner-verified sold-out shows (exact movie + date + theatre + show hash). Same: a broken file stops the run first.
+const soldOutIndex=validateSoldOutShows(load(new URL('../data/sold-out-shows.json',import.meta.url))??{version:1,shows:[]});
 const alias=zip=>metadata.searchZipAliases?.[zip]??zip;
 const zips=config.zips.length?config.zips:[...new Set([...markets.map(m=>m[1]),...(previous?.theaters??[]).map(t=>t.zip).filter(Boolean)].map(alias))];
 let checkpoint=!recalculateOnly&&!recheckOnly&&process.env.RESUME!=='false'?load(checkpointFile):null;
@@ -67,7 +70,7 @@ let saves=0;
 try{
   const result=recalculateOnly?{complete:true,data:recalculateReport(previous)}:recheckOnly?{complete:true,data:await recheckUnresolved(previous,{get:sourceClient(),previous:history,save:async p=>{if(p.attempted%10===1)console.log(JSON.stringify({movieId,date,recheck:p}));persist();}})}:await scan(checkpoint,{get:sourceClient(),previous:history,retryDelayMs:30000,systemRetryDelayMs:120000,save:async c=>{write(checkpointFile,c);if(++saves%25===0)console.log(JSON.stringify({movieId,date,stage:c.stage,discovery:c.cursor,totalQueries:c.queue.length,maps:c.seatCursor,retries:c.retryCursor,retryTotal:c.retryIndices.length,recovered:c.retryRecovered??0,finalRetries:c.finalRetryCursor??0,finalRetryTotal:c.finalRetryIndices?.length??0,finalRecovered:c.finalRetryRecovered??0}));persist();}});
   if(result.complete){
-    const data=applyBlockedSeatsToReport(result.data,blockedIndex);
+    const data=applyBlockedSeatsToReport(applySoldOutShowsToReport(result.data,soldOutIndex),blockedIndex);
     data.blockedSeatSuggestions=suggestBlockedSeats(data,blockedIndex);
     if(movieTitle||previous?.movieTitle)data.movieTitle=movieTitle??previous.movieTitle;
     // Never replace readable completed seat data with an all-failed map batch.
@@ -78,7 +81,7 @@ try{
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
     console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,mapRetries:data.coverage.mapRetries??0,recoveredMaps:data.coverage.recoveredMaps??0,finalMapRetries:data.coverage.finalMapRetries??0,finalRecoveredMaps:data.coverage.finalRecoveredMaps??0,summary:report.summary}));
-    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.${recheckOnly?` Rechecked unresolved shows: ${data.coverage.recheck.attempted} asked again, ${data.coverage.recheck.recovered} recovered (general admission skipped).`:''}\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered. Theatre-system errors after a 2-minute wait: ${data.coverage.systemMapRetries??0} retried, ${data.coverage.systemRecoveredMaps??0} recovered${data.coverage.systemRetrySkipped?`, ${data.coverage.systemRetrySkipped} skipped for time (use recheck_unresolved)`:''}.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
+    if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.${data.soldOutShows?.listed?` Owner-verified sold-out shows: ${data.soldOutShows.applied} applied${data.soldOutShows.liveKept?`, ${data.soldOutShows.liveKept} kept their live seat count`:''}.`:''}${recheckOnly?` Rechecked unresolved shows: ${data.coverage.recheck.attempted} asked again, ${data.coverage.recheck.recovered} recovered (general admission skipped).`:''}\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered. Theatre-system errors after a 2-minute wait: ${data.coverage.systemMapRetries??0} retried, ${data.coverage.systemRecoveredMaps??0} recovered${data.coverage.systemRetrySkipped?`, ${data.coverage.systemRetrySkipped} skipped for time (use recheck_unresolved)`:''}.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{
     fs.writeFileSync(path.join(out,'PAUSED.txt'),'Time budget reached. Partial results are NOT published as a complete report. Run the same inputs with resume=true; completed requests are checkpointed.');
     console.log('PAUSED: resume the same movie/date/scope/mode to continue.');

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "shows": [
+    {"movieId": "247784", "date": "2026-12-23", "theaterId": "aamac", "theater": "Regal Commerce Center", "localDateTime": "2026-12-23T17:00:00-05:00", "showId": "v2-0011f2d455a0354098c92b94b086e4092b67d111fc12afc8e06d58d1dbde32d8", "capacity": 128, "priceCents": 1545, "verifiedOn": "2026-12-19"},
+    {"movieId": "247784", "date": "2026-12-23", "theaterId": "aacut", "theater": "Cinemark West Plano and XD", "localDateTime": "2026-12-23T19:50:00-06:00", "showId": "v2-16fb1c65b09fc15e4b0413ebb6236ede0fce60b320189387ce20d7149612cf08", "capacity": 148, "priceCents": 1840, "verifiedOn": "2026-12-19"}
+  ]
+}

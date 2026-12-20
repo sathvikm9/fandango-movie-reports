@@ -7,12 +7,6 @@
   .tab svg{display:none}
   .tab{padding:0 12px}
 }
-@media (max-width:1560px){
-  .hero{grid-template-columns:minmax(0,1fr) auto}
-  .hero .metrics{grid-column:1/-1;grid-row:2;justify-self:start;align-self:end}
-  .hero .metric{padding:16px 20px;min-width:150px}
-  .hero .metric b{font-size:clamp(24px,2vw,30px)}
-}
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr;gap:18px}
   .hero .metrics{grid-row:auto}

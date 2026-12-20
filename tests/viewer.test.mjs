@@ -89,3 +89,12 @@ test('comparison candidates are earlier scans of the same movie/date/scope/mode 
   assert.deepEqual(comparisonCandidates(active,'self',options).map(o=>o.key),['noon','morning-rebuilt']);
   assert.deepEqual(comparisonCandidates({...active,checkedAt:'2026-12-18T10:00:00Z'},'x',options),[]);
 });
+
+test('rechecked reports open: rechecked shows may be checked after the scan, never after the recheck',()=>{
+  const raw=fixture();raw.records[0].checkedAt='2026-12-18T18:00:00Z';
+  assert.throws(()=>validateReport(raw),/Orphan, duplicate or mismatched/,'a plain scan still rejects later check times');
+  const rechecked={...raw,recheckedAt:'2026-12-18T18:05:00Z'};
+  const report=validateReport(rechecked);assert.equal(report.recheckedAt,'2026-12-18T18:05:00Z');assert.equal(summarize(makeRows(report)).booked,60);
+  assert.throws(()=>validateReport({...rechecked,recheckedAt:'2026-12-18T17:59:00Z'}),/Orphan, duplicate or mismatched/);
+  assert.throws(()=>validateReport({...raw,recheckedAt:'2026-12-18T15:00:00Z'}),/Orphan, duplicate or mismatched/,'a recheck time before the scan is ignored');
+});

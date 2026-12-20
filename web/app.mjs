@@ -35,7 +35,7 @@ function activate(key){activeKey=key;active=loaded.get(key);compareKey=null;comp
   $('chain').innerHTML='<option value="">All chains</option>'+[...new Set(active.theaters.map(t=>t.chain))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
   $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=exporting;document.body.classList.add('has-report');$('demo-banner').hidden=!active.demo;document.querySelector('.intro h1').textContent='Your report workspace.';
   $('report-title').textContent=showsHeading(active.date);
-  $('report-meta').textContent=`Checked ${clock(active.checkedAt,'America/Chicago')} Central · ${clock(active.checkedAt,'Asia/Kolkata')} IST · ${active.scope||'Imported scope'}`;
+  $('report-meta').textContent=`Checked ${clock(active.checkedAt,'America/Chicago')} Central · ${clock(active.checkedAt,'Asia/Kolkata')} IST${active.recheckedAt?` · unresolved shows rechecked ${clock(active.recheckedAt,'America/Chicago')} Central`:''} · ${active.scope||'Imported scope'}`;
   render();
 }
 function addReport(text,label,key=`import:${++importCount}`){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const report=validateReport(JSON.parse(text));loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
@@ -51,7 +51,7 @@ async function downloadReport(entry){
 }
 async function openHistory(key){
   const request=++switchRequest;
-  if(loaded.has(key)){activate(key);return;}
+  if(loaded.has(key)){activate(key);const r=loaded.get(key);message(`Showing ${reportLabel(key)}: ${r.theaters.length.toLocaleString()} theatres, ${makeRows(r).length.toLocaleString()} shows.`);return;}
   const entry=historyEntries.get(key);if(!entry)return;
   $('history-trigger').textContent='Opening completed report…';$('history-note').textContent='Opening completed report…';
   try{

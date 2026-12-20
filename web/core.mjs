@@ -22,7 +22,7 @@ export function validateReport(raw){
   });
   for(const input of raw.records){
     const r=reconcileRecord(input);
-    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','provider-reconciled','count-agreement','map-only','drawn-seats','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
+    if(r.movieId!==raw.movieId||r.date!==raw.date||typeof r.theaterId!=='string'||typeof r.showId!=='string'||!['verified','provider-reconciled','count-agreement','map-only','drawn-seats','availability-differs','soldout-estimate','unknown'].includes(r.status))throw Error('Record belongs to another movie/date or has an invalid status');
     const key=r.theaterId+':'+r.showId;
     if(!identities.has(key)||recordIds.has(key)||r.localDateTime!==times.get(key)||!Number.isFinite(Date.parse(r.checkedAt))||Date.parse(r.checkedAt)>Date.parse(raw.checkedAt))throw Error('Orphan, duplicate or mismatched seat record');recordIds.add(key);
     if(r.status!=='unknown'&&(!integer(r.capacity)||!r.capacity||r.capacity>10000000||!integer(r.booked)||!integer(r.available)||r.booked+r.available>r.capacity||r.grossCents!==null&&(!integer(r.grossCents)||r.grossCents>10000000000)||r.currency!=='USD'))throw Error('Invalid seat counts or price');

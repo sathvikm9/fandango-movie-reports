@@ -19,7 +19,7 @@ test('explicit non-sale seats are excluded only once',()=>{
   assert.equal(r.booked,15);assert.equal(r.blocked,2);assert.equal(r.capacity,97);assert.equal(r.grossCents,32475);
 });
 test('availability disagreement or incomplete capacity cannot contribute sales/gross',()=>{
-  for(const override of [{reportedAvailable:54},{reportedTotal:300,reportedAvailable:54},{reportedTotal:null},{reportedAvailable:null}]){
+  for(const override of [{reportedAvailable:54},{reportedTotal:300,reportedAvailable:20},{reportedTotal:null},{reportedAvailable:null}]){
     const r=reconcileRecord({...base,...override});assert.equal(r.status,'unknown');assert.equal(r.reason,'counting-discrepancy');assert.equal(r.grossCents,null);assert.equal(r.booked,null);assert.equal(r.rawMap.reserved,224);
   }
 });
@@ -53,7 +53,9 @@ test('new count agreement is not accepted as verified soldout-capacity history',
   assert.equal(mergeHistory(null,{movieId:base.movieId,date:base.date,records:[r]}).records.length,0);
 });
 test('mismatched reserved counts and map availability that exceeds provider capacity remain unknown',()=>{
-  assert.equal(reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:89,available:84,booked:2,blocked:0}).status,'unknown');
+  const smallGap=reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:89,available:84,booked:2,blocked:0});
+  assert.equal(smallGap.status,'availability-differs');assert.equal(smallGap.booked,2);assert.equal(smallGap.bookedUpperBound,3);
+  assert.equal(reconcileRecord({...base,mappedTotal:86,reportedTotal:92,reportedAvailable:91,available:84,booked:2,blocked:0}).status,'unknown','unavailable must cover every R seat');
   assert.equal(reconcileRecord({...base,mappedTotal:100,reportedTotal:90,reportedAvailable:80,available:90,booked:10,blocked:0}).status,'unknown');
 });
 test('count agreement preserves accounting across explicit non-sale and unmapped capacity combinations',()=>{
@@ -84,8 +86,12 @@ test('drawn-seats: Fandango available matches the drawn map, total also counts u
   const cineplanet=reconcileRecord(rec(50,41,41,41,0,0));
   assert.equal(cineplanet.status,'drawn-seats');assert.equal(cineplanet.booked,0);assert.equal(cineplanet.grossCents,0);assert.equal(cineplanet.unmappedCapacity,9);
   assert.equal(reconcileRecord(rec(144,102,120,102,18,0)).booked,18,'LOOK Tysons');
-  // Real conflicts stay unknown (Maya Chino, Apple Westbrook, AMC Irving Mall).
-  for(const conflict of [rec(165,147,149,143,0,6),rec(41,39,38,36,1,1),rec(60,55,60,52,4,4)]){const r=reconcileRecord(conflict);assert.equal(r.status,'unknown');assert.equal(r.booked,null);}
+  // Availability gaps (Maya Chino, Apple Westbrook, AMC Irving Mall) are counted from R with an upper bound.
+  const expected=[[rec(165,147,149,143,0,6),0,18],[rec(41,39,38,36,1,1),1,2],[rec(60,55,60,52,4,4),4,5]];
+  for(const [input,booked,upper] of expected){const r=reconcileRecord(input);assert.equal(r.status,'availability-differs');assert.equal(r.booked,booked);assert.equal(r.bookedUpperBound,upper);assert.equal(r.grossCents,booked*1500);}
+  // Real conflicts stay unknown: Fandango sees fewer available seats than the map, its unavailable does not cover R,
+  // the gap is large, or the map covers too little of Fandango's seats.
+  for(const conflict of [rec(60,40,60,52,4,4),rec(60,57,60,52,4,4),rec(200,190,200,150,40,10),rec(200,60,120,50,60,10)]){const r=reconcileRecord(conflict);assert.equal(r.status,'unknown');assert.equal(r.booked,null);assert.equal(r.grossCents,null);}
   // A saved unresolved record from before this rule is recovered on recalculation.
   const saved={...base,countingVersion:3,status:'unknown',reason:'counting-discrepancy',booked:null,capacity:null,grossCents:null,reportedTotal:137,reportedAvailable:99,rawMap:{positions:136,available:99,reserved:37,explicitNonSale:0,grossCents:37*1500}};
   const upgraded=recalculateReport({version:1,theaters:[],records:[saved]}).records[0];

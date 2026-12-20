@@ -233,3 +233,19 @@ test('Actions report and CSV carry each show format and a per-format breakdown',
   assert.ok(header.includes('"Showtime (local)","Format","Screen","Status"'));assert.ok(first.includes('"Dolby Cinema","","verified"'),'no screen saved on this record');
   assert.ok(r.html.includes('<h2>Format breakdown</h2>'));assert.ok(r.html.includes('<td>4DX</td>'));assert.ok(r.html.includes("querySelectorAll('#shows tbody tr')"));
 });
+test('theatre-system errors get one more try after a longer wait; other failures do not',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let calls=0,elapsed=0;const waits=[];
+  const result=await scan(c,{now:()=>elapsed,retryDelayMs:30000,systemRetryDelayMs:120000,pause:async ms=>{waits.push(ms);elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls<4?{error:'theatre-system-error'}:{body:raw()}):{body:listing()}});
+  assert.equal(calls,4,'first pass, second, third, then the theatre-system retry');assert.deepEqual(waits,[30000,30000,120000]);
+  assert.equal(result.data.records[0].status,'verified');
+  assert.equal(result.data.coverage.systemMapRetries,1);assert.equal(result.data.coverage.systemRecoveredMaps,1);assert.equal(result.data.coverage.systemRetrySkipped,0);
+  const other=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let otherCalls=0;
+  const plain=await scan(other,{save:async()=>{},get:async url=>url.includes('seatMap')?(++otherCalls,{error:'HTTP 500'}):{body:listing()}});
+  assert.equal(otherCalls,3);assert.equal(plain.data.coverage.systemMapRetries,0);
+});
+test('without enough time left the theatre-system retry is skipped, not a reason to pause the scan',async()=>{
+  const c=newCheckpoint({movieId,date,zips:['75270'],mode:'seats',scope:'pilot'});let elapsed=0,calls=0;
+  const result=await scan(c,{now:()=>elapsed,budgetMs:150000,retryDelayMs:30000,systemRetryDelayMs:120000,pause:async ms=>{elapsed+=ms;},save:async()=>{},get:async url=>url.includes('seatMap')?(++calls,{error:'theatre-system-error'}):{body:listing()}});
+  assert.equal(result.complete,true);assert.equal(calls,3);assert.equal(result.data.coverage.systemRetrySkipped,1);
+  assert.equal(result.data.records[0].reason,'theatre-system-error','left for recheck_unresolved');
+});

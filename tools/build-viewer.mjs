@@ -10,7 +10,8 @@ const core=fs.readFileSync(new URL('web/core.mjs',root),'utf8').replace(/^import
 const app=fs.readFileSync(new URL('web/app.mjs',root),'utf8').replace(/^import .*;\n/gm,'');
 const reportImage=fs.readFileSync(new URL('web/report-image.mjs',root),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'');
 const demo=fs.readFileSync(new URL('web/demo.mjs',root),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'');
-const css=fs.readFileSync(new URL('web/premium.css',root),'utf8')+'\n'+fs.readFileSync(new URL('web/mobile.css',root),'utf8')+'\n'+fs.readFileSync(new URL('web/history.css',root),'utf8');
+// Order matters: base, then the report picker, then responsive overrides last.
+const css=['premium','history','mobile'].map(name=>fs.readFileSync(new URL(`web/${name}.css`,root),'utf8')).join('\n');
 const input=process.argv[2],output=path.resolve(process.argv[3]??'viewer.html');
 let data='null';if(input){data=JSON.stringify(JSON.parse(fs.readFileSync(input,'utf8'))).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');}
 const hosted=process.env.VIEWER_HOSTED==='true';

@@ -1,67 +1,381 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Turn movie scan artifacts into clear boxoffice reports. Import ZIP or JSON, explore states and theatres, and download a polished report. Files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lmb13CfNdSnXPaHN6+iZY8xUBlqdCPAi49mm9UvFWOE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23183b33'/%3E%3Ctext x='19' y='47' font-family='Georgia' font-size='45' fill='%23f4f3ed'%3Ef%3C/text%3E%3C/svg%3E"><title>Frame / Movie Report Studio</title>
-<style>
-:root{--ink:#183b33;--muted:#68766d;--paper:#f4f3ed;--line:#d8ddd1;--orange:#dc633a;--gold:#e4c371;--serif:Georgia,'Times New Roman',serif;--sans:'Avenir Next','Trebuchet MS',sans-serif}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 95% 0,#e7ebd9 0,transparent 45%),var(--paper);font:15px/1.5 var(--sans)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}a{color:var(--ink)}header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;background:#f8f8f1dd}.brand{font:700 26px var(--serif);letter-spacing:-1px}.brand span{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--orange);color:white;font:18px var(--sans);margin-right:12px}.brand small{font:11px var(--sans);letter-spacing:2px;margin-left:18px;vertical-align:middle}.privacy{font-size:12px;display:flex;align-items:center;gap:8px}.dot{width:7px;height:7px;background:#4a8255;border-radius:50%}main{max-width:1560px;margin:auto;padding:44px 4vw 56px}.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;color:var(--muted)}.intro{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:30px}h1{font:normal clamp(34px,4vw,58px)/1.1 var(--serif);letter-spacing:-2px;margin:8px 0 12px}h2{font:normal 25px var(--serif);margin:0}h3{font-size:14px;margin:0}p{margin:6px 0}.subtle{color:var(--muted)}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.button{border:1px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:5px;padding:10px 15px;transition:background .15s}.button:hover{background:#e9edde}.button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}.button.primary:hover{background:#2c5445}.button.orange{background:var(--orange);color:white;border-color:var(--orange)}.importer{background:#fffdf6;border:1px solid var(--line);border-radius:12px;padding:22px;display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-bottom:30px;box-shadow:0 8px 30px #20332405}.drop{border:1px dashed #91a28d;border-radius:7px;background:repeating-linear-gradient(135deg,#f6f7ee,#f6f7ee 10px,#f3f5eb 10px,#f3f5eb 11px);padding:26px;display:flex;align-items:center;gap:20px;transition:background .2s}.drop.drag{background:#e1ead6;outline:3px solid #98af8a}.file-icon{font:32px var(--serif);width:54px;height:62px;border:1px solid #a9b79d;border-radius:7px;display:grid;place-items:center;background:#fffdf6;flex-shrink:0}.drop h2{font-size:23px}.drop p{font-size:13px;margin:6px 0 13px}.paste{display:flex;flex-direction:column;gap:8px}.paste label{font-size:12px;font-weight:700}.paste textarea{width:100%;resize:vertical;min-height:72px;border:1px solid var(--line);border-radius:5px;padding:10px;background:#fafaf5;font-size:12px}.paste .toolbar{align-items:center;justify-content:space-between}.note{font-size:11px;color:var(--muted)}#message{padding:10px 0;min-height:24px;font-size:13px}#message.error{color:#ae3924}#message.success{color:#256142}.empty{padding:70px 30px;text-align:center;border:1px solid var(--line);border-radius:10px}.empty h2{font-size:34px}.empty p{max-width:470px;margin:16px auto;color:var(--muted)}.report-head{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}.report-title{font:normal 30px var(--serif)}.badge{background:#e8eddf;border:1px solid #d0d9c4;border-radius:20px;font-size:11px;padding:4px 10px;white-space:nowrap}.meta{font-size:12px;color:var(--muted)}.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;margin:22px 0}.field{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}input,select{min-width:0;background:#fffdf7;border:1px solid var(--line);border-radius:5px;padding:11px 12px;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #9bb595;outline-offset:1px}.metrics{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fffdf7;margin-bottom:25px}.metric{padding:22px 24px;border-right:1px solid var(--line)}.metric:last-child{border:0}.metric.featured{background:var(--ink);color:#fff}.metric small{font-size:11px;letter-spacing:.8px;text-transform:uppercase}.metric b{display:block;font:normal clamp(28px,3vw,44px)/1.2 var(--serif);letter-spacing:-1px;margin:9px 0}.metric p{font-size:11px;opacity:.65}.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-bottom:24px;overflow-x:auto}.tab{background:none;border:0;padding:13px 0;font-size:13px;white-space:nowrap;color:var(--muted);border-bottom:3px solid transparent}.tab[aria-selected=true]{color:var(--ink);font-weight:700;border-color:var(--orange)}.tab span{font-size:10px;background:#e5e9dc;border-radius:4px;padding:2px 5px;margin-left:5px}.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}.panel{background:#fffdf7;border:1px solid var(--line);border-radius:10px;padding:24px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:24px;gap:10px}.bars{display:grid;gap:16px}.bar-row{display:grid;grid-template-columns:35px 1fr 80px;gap:10px;align-items:center;font-size:12px}.bar-track{background:#edf0e5;border-radius:3px;height:20px;overflow:hidden}.bar-fill{height:100%;min-width:2px;background:var(--ink);border-radius:3px;animation:grow .6s ease-out;transform-origin:left}.bar-row:first-child .bar-fill{background:var(--orange)}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}.bar-value{text-align:right;font-variant-numeric:tabular-nums}.chain-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line);font-size:12px}.chain-row:last-child{border-bottom:0}.chain-mark{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid var(--line);border-radius:50%;margin-right:8px;font-size:10px;font-weight:bold}.tiny-label{font-size:10px;color:var(--muted);display:block}.align-right{text-align:right}.ranking{margin-top:20px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}thead{background:#f0f2e8}th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;font-weight:600;padding:12px 14px;white-space:nowrap}td{padding:14px;border-bottom:1px solid #e4e7db;vertical-align:top}tbody tr:last-child td{border-bottom:0}td.numeric,th.numeric{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.theatre-name{font-weight:700}.location{display:block;color:var(--muted);font-size:11px;margin-top:3px}.occupancy-track{height:4px;background:#e7ecdf;border-radius:4px;margin-top:7px;min-width:65px}.occupancy-track i{display:block;height:100%;background:#719071;border-radius:4px}.rank{font:18px var(--serif);color:#9ca78d}.status{font-size:10px;display:inline-block;padding:3px 7px;border-radius:4px;background:#edf1e6;white-space:nowrap}.status.warn{background:#fff0d8;color:#8e5c13}.link{background:none;border:0;padding:0;color:var(--ink);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-align:left}.pagination{display:flex;align-items:center;justify-content:space-between;padding-top:18px;gap:12px;font-size:12px}.fineprint{font-size:11px;color:var(--muted);margin-top:24px;line-height:1.8;max-width:1000px}.blank{padding:45px 20px;color:var(--muted);text-align:center}.data-details{font-size:13px;line-height:1.8}.data-details dt{font-weight:700}.data-details dd{margin:0 0 18px;color:var(--muted)}footer{border-top:1px solid var(--line);padding:24px 4vw;display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}dialog{border:1px solid var(--line);border-radius:12px;color:var(--ink);max-width:1050px;width:95%;padding:28px;max-height:85vh;background:var(--paper)}dialog::backdrop{background:#132b23aa;backdrop-filter:blur(3px)}.modal-head{display:flex;justify-content:space-between;align-items:start;gap:20px;margin-bottom:22px}.no-print{}[hidden]{display:none!important}@media(max-width:1000px){.metrics{grid-template-columns:repeat(3,1fr)}.metric:nth-child(3){border-right:0}.metric:nth-child(n+4){border-top:1px solid var(--line)}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.importer{gap:20px}.metric{padding:20px}}@media(max-width:650px){header{height:65px}.brand small{display:none}.privacy{font-size:10px}.intro{display:block;margin-bottom:20px}.intro .toolbar{margin-top:20px}main{padding-top:28px}.importer{grid-template-columns:1fr;padding:14px;gap:18px}.drop{padding:18px;gap:14px}.drop h2{font-size:21px}.file-icon{width:42px;height:50px}.report-head{display:block}.meta{margin-top:12px}.metrics{grid-template-columns:1fr 1fr}.metric{border-top:1px solid var(--line);border-right:1px solid var(--line)!important;padding:18px}.metric.featured{grid-column:1/-1}.metric:nth-child(odd){border-right:0!important}.metric b{font-size:33px}.filters{gap:9px}.filters .field:first-child{grid-column:1/-1}.filters .field:last-child{grid-column:1/-1}.tabs{gap:23px}.panel{padding:18px}.panel-head{margin-bottom:20px}.report-title{font-size:26px}footer{display:block}footer span{display:block;margin-bottom:5px}.pagination{flex-wrap:wrap}.intro h1{font-size:42px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}@media print{body{background:white;color:#111}header,.intro,.importer,#message,.filters,.tabs,.no-print,footer,.pagination{display:none!important}main{padding:0;max-width:none}.panel,.metrics{break-inside:avoid;border-color:#bbb}.metric.featured{background:#eee;color:#111}.grid{grid-template-columns:1fr 1fr}.scroll{overflow:visible}table{font-size:9px}td,th{padding:7px}.bar-fill{print-color-adjust:exact}.fineprint{font-size:9px}a{text-decoration:none}.report-title{font-size:26px}}
-html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 88% 0,#e5e8d6 0,transparent 47%),#f5f4ee;min-height:100vh;display:flex;flex-direction:column}main{width:100%;flex:1}.skip-link{position:fixed;left:20px;top:-80px;z-index:100;padding:12px 20px;background:var(--ink);color:white;border-radius:6px}.skip-link:focus{top:12px}header{height:86px;padding:0 5vw;background:#f8f8f2b8;backdrop-filter:blur(18px)}.brand{font-size:31px}.brand span{width:34px;height:34px;border-radius:4px;font-family:var(--serif);font-size:24px;background:var(--ink);margin-right:10px}.brand small{font-size:9px;letter-spacing:2.2px;margin-left:16px}.header-nav{display:flex;align-items:center;gap:28px}.quiet{border:0;background:transparent;color:var(--ink);padding:8px 0;font-size:12px;text-decoration:underline;text-decoration-color:#b9c4ad;text-underline-offset:5px}.scan-link{font-size:12px;text-decoration:none}.scan-link span{margin-left:7px;color:var(--orange)}.privacy{background:#e9eddf;padding:6px 10px;border-radius:20px;font-size:10px}.intro{position:relative;padding:10px 0 22px;align-items:flex-end;margin-bottom:30px}.intro-copy{position:relative;z-index:1}.hero-line{display:inline-block;width:25px;height:2px;background:var(--orange);vertical-align:middle;margin-right:10px}.intro .eyebrow{font-size:10px}.intro h1{font-size:clamp(49px,5.5vw,82px);line-height:1.04;letter-spacing:-3.5px;margin:20px 0}.intro h1 em{font-weight:400;color:#6d8066}.intro .subtle{font-size:15px;line-height:1.8}.hero-tags{display:flex;gap:22px;margin-top:24px;color:var(--muted);font-size:10px}.hero-tags span:before{content:'✓';margin-right:6px;color:#618252}.hero-stamp{position:absolute;right:30px;top:0;transform:rotate(5deg);opacity:.35;padding:24px 28px;border:1px solid #a9b69d;border-radius:50%;width:175px;height:175px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.hero-stamp>span{font:44px var(--serif);line-height:1}.hero-stamp b{font-size:8px;line-height:1.8;letter-spacing:2px;font-weight:400;margin-top:9px}.intro>.toolbar{position:relative;z-index:1;padding-bottom:4px}.button{border-radius:7px;padding:12px 18px;box-shadow:0 1px 0 #142e2510;font-size:12px}.button.primary{box-shadow:0 4px 12px #183b3319}.button:hover{transform:translateY(-1px)}.button:active{transform:translateY(0)}.button:focus-visible,.quiet:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:4px}.button[aria-busy=true]{background:#547361}.importer{grid-template-columns:1.15fr 1fr;border-radius:14px;padding:26px;gap:30px;box-shadow:0 12px 44px #172e2407}.drop{padding:32px;border-color:#aab99d;min-height:200px;border-radius:9px}.file-icon{border-radius:10px;border-color:#c2cdb7;color:#56724b}.drop h2{font-size:27px;letter-spacing:-.7px}.drop p{max-width:300px;line-height:1.6}.paste{justify-content:center}.paste textarea{min-height:83px;border-radius:7px;line-height:1.7}.paste label{font-size:11px}.note{line-height:1.7}#message:empty{display:none}#message{padding:12px 16px;margin:0 0 22px;border:1px solid #d2ddc8;border-radius:8px;background:#eaf0e2;font-size:12px}#message.error{border-color:#edc9bc;background:#fff1ea}.empty{text-align:left;border:0;padding:14px 0 10px}.empty-top{display:flex;justify-content:space-between;align-items:center;gap:22px;margin-bottom:27px}.empty h2{font-size:30px;margin-top:8px}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}.feature-grid article{border-top:1px solid var(--line);padding:24px 0}.step-number{color:#9aab8d;font:italic 30px var(--serif)}.feature-grid h3{margin-top:13px;font-size:14px}.feature-grid p{font-size:12px;line-height:1.85;color:var(--muted);max-width:320px;margin:10px 0}.demo-banner{display:flex;justify-content:space-between;align-items:center;gap:18px;background:#fff0cf;border:1px solid #ddc792;border-radius:8px;padding:12px 18px;font-size:12px;margin-bottom:24px}.report-head{padding:10px 0 15px}.report-title{font-size:38px;letter-spacing:-1px;margin-top:4px}.report-head .field{min-width:250px}.meta{line-height:1.8;max-width:800px}.filters{padding:17px;border:1px solid var(--line);border-radius:10px;background:#f8f8f1;margin-top:10px}.filter-actions{display:flex;justify-content:flex-end;margin:-13px 3px 17px;font-size:11px;min-height:24px;align-items:center;gap:18px;color:var(--muted)}.filter-actions .quiet{font-size:11px}.metrics{box-shadow:0 6px 22px #183b3304}.metric{padding:25px 23px}.metric b{font-size:clamp(30px,3.2vw,48px)}.metric p{line-height:1.6;opacity:.75}.metric.featured{background:linear-gradient(130deg,#183b33,#284e3e)}.tabs{gap:30px}.tab{padding:14px 0}.panel{border-radius:11px;padding:25px}.panel h2{font-size:25px;letter-spacing:-.6px}.panel-head{gap:16px}thead{background:#edf0e5}th{padding:13px 14px}tbody tr:hover{background:#f5f6ee}td{padding:16px 14px}.link.theatre-name{text-decoration:none;line-height:1.5}.link.theatre-name:hover{text-decoration:underline}.status{font-size:9px;letter-spacing:.1px}.map-note{font-size:10px;color:var(--muted);margin-top:7px;min-width:100px;max-width:350px}.map-note summary{cursor:pointer;white-space:nowrap}.map-note p{margin:8px 0;line-height:1.7;max-width:300px}.map-note[open]{min-width:220px}.fineprint{background:#eef1e6;padding:16px 19px;border:1px solid #dce3d1;border-radius:8px;max-width:none;font-size:10px}.data-details{max-width:1000px}.data-details h2{margin-bottom:24px}.data-details dd{font-size:13px;line-height:1.9}footer{gap:30px;align-items:start;background:#eef0e6;font-size:10px;line-height:1.8}footer b{font:700 20px var(--serif);margin-right:12px;color:var(--ink)}.footer-memory{display:block;margin-top:6px}.footer-meta{text-align:right;display:flex;flex-direction:column;gap:4px}dialog{box-shadow:0 30px 100px #112b2433;padding:30px}#help{max-width:620px}.help-steps{padding-left:25px}.help-steps li{padding:10px 0 14px 8px}.help-steps li::marker{color:var(--orange);font-family:var(--serif);font-size:22px}.help-steps p,.help-notice p{font-size:12px;color:var(--muted);line-height:1.9;margin-top:7px}.help-notice{background:#e8eddf;padding:20px;border-radius:8px;font-size:13px}.global-drop{display:none;position:fixed;inset:16px;z-index:1000;border:2px dashed #b8cf9e;border-radius:20px;background:#183b33ee;backdrop-filter:blur(8px);color:#fff;pointer-events:none;place-items:center;text-align:center}.global-drop span{font:55px var(--serif)}.global-drop h2{font-size:40px;margin:15px}.global-drop p{font-size:13px;opacity:.7}body.dragging .global-drop{display:grid}body.has-report .intro{padding:0;margin-bottom:12px;align-items:center}body.has-report .intro h1{font-size:28px;letter-spacing:-1px;margin:4px 0}body.has-report .intro h1 br{display:none}body.has-report .intro h1 em{margin-left:5px;color:var(--ink);font-style:normal}body.has-report .intro .eyebrow,body.has-report .intro .subtle,body.has-report .hero-tags,body.has-report .hero-stamp{display:none}body:not(.has-report) .intro-copy{animation:enter .6s ease-out}body:not(.has-report) .importer{animation:enter .7s ease-out}body.has-report #dashboard{animation:enter .3s ease-out}@keyframes enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}@media(min-width:1600px){main{padding-top:55px}}@media(max-width:1000px){.hero-stamp{right:10px;top:10px;width:140px;height:140px}.header-nav{gap:20px}.brand small{display:none}.hero-tags{gap:15px}.drop{padding:23px}.importer{padding:20px;gap:20px}.metrics{grid-template-columns:repeat(3,1fr)}.metric{padding:22px}}@media(max-width:650px){header{height:73px;padding:0 5vw}.brand{font-size:27px}.brand span{width:29px;height:29px;font-size:21px}.header-nav{gap:14px}.header-nav .privacy{display:none}.scan-link,.quiet{font-size:10px}.intro{padding-top:5px;margin-bottom:18px}.intro h1{font-size:49px;letter-spacing:-2.5px;margin:17px 0}.intro .subtle{font-size:13px}.hero-stamp{right:0;top:21px;width:93px;height:93px;padding:10px;opacity:.2}.hero-stamp>span{font-size:28px}.hero-stamp b{font-size:5px;letter-spacing:1px;margin-top:4px}.hero-tags{font-size:8px;gap:10px;flex-wrap:wrap}.intro>.toolbar{margin-top:22px}.button{padding:11px 14px}.desktop-break{display:none}.importer{grid-template-columns:1fr;padding:14px;gap:22px}.drop{padding:21px;min-height:190px}.drop h2{font-size:23px}.drop p{font-size:11px}.paste{padding:0 4px 3px}.paste .note{max-width:170px;font-size:10px}.empty-top{display:block;margin-top:15px}.empty h2{font-size:27px}.empty-top .button{margin-top:18px}.feature-grid{grid-template-columns:1fr;gap:0}.feature-grid article{display:grid;grid-template-columns:45px 1fr;column-gap:12px;padding:20px 0}.step-number{grid-row:span 2}.feature-grid h3{margin:1px 0 0}.feature-grid p{max-width:none;margin:7px 0 0}.report-head .field{min-width:0;margin-top:15px}.report-title{font-size:33px}.filters{padding:12px}.metrics{grid-template-columns:1fr 1fr}.metric.featured{grid-column:1/-1}.metric b{font-size:35px}.panel{padding:17px}.panel-head{align-items:start;flex-direction:column;gap:6px}.panel h2{font-size:24px}body.has-report .intro{display:flex;align-items:center;gap:13px}body.has-report .intro h1{font-size:21px;max-width:130px;line-height:1.2}body.has-report .intro h1 em{margin-left:0}body.has-report .intro>.toolbar{margin:0;gap:6px;justify-content:flex-end}body.has-report .intro .button{font-size:10px;padding:10px}body.has-report .intro #toggle-import{border:0;background:transparent;padding:8px;text-decoration:underline;box-shadow:none}.demo-banner{align-items:start;flex-direction:column;gap:5px}.filter-actions{font-size:10px}.global-drop{inset:8px}.global-drop h2{font-size:28px}footer{padding:20px 5vw}.footer-meta{text-align:left;margin-top:15px}dialog{padding:20px}#detail .modal-head h2{font-size:24px}#help h2{font-size:28px}.fineprint{padding:14px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}@media print{.header-nav,.hero-tags,.hero-stamp,.filter-actions,.demo-banner,.skip-link{display:none!important}.fineprint{border:0;background:white}body{display:block;background:white}}
-
-.scroll{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.scroll:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
-@media(max-width:650px){
-  .scroll table{min-width:760px}
-  .scroll .theatre-name{display:block;min-width:200px;max-width:270px}
-  .scroll .map-note[open]{min-width:240px}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jk8TCLHZ4++Pba0vTQfrBhiG9nflzQjNAbjRwSWYVis='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161b26'/%3E%3Ctext x='19' y='47' font-family='Georgia' font-size='45' fill='%23ffffff'%3Ef%3C/text%3E%3C/svg%3E"><title>Frame · Box office reports</title>
+<style>/* Frame report viewer. Concept: a box-office trade sheet. The title and gross lead like a marquee;
+   everything else is a quiet, hairline-ruled ledger. Crimson matches the downloadable JPEG and is
+   used for money only. System fonts only: the page's content-security policy blocks web fonts. */
+:root{
+  --canvas:#edeff2;--surface:#ffffff;--surface-2:#f6f7f9;
+  --ink:#161b26;--ink-2:#3a4352;--muted:#5b6575;--faint:#8a93a1;
+  --line:#d9dde3;--line-strong:#b9c0ca;
+  --crimson:#a8243a;--crimson-soft:#f6e7ea;
+  --ok:#2e7d5b;--ok-soft:#e4f1ea;--est:#94600f;--est-soft:#f9eedb;--bad:#5b6575;--bad-soft:#eceef1;
+  --figure:"Avenir Next Condensed","Bahnschrift","Roboto Condensed","DIN Alternate","Arial Narrow",system-ui,sans-serif;
+  --text:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r-control:6px;--r-sheet:10px;--focus:0 0 0 3px #a8243a40;
 }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 var(--text);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-control)}
+a{color:inherit}
+h1,h2,h3{font-family:var(--figure);font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.1}
+p{margin:0}
+.skip-link{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:var(--r-control);z-index:50}
+.skip-link:focus{left:12px}
 
-.history-panel{display:grid;grid-template-columns:1fr minmax(360px,620px);gap:28px;align-items:center;padding:22px 26px;margin:0 0 22px;border:1px solid #cbd8c9;border-radius:12px;background:linear-gradient(120deg,#e8ede2,#fdfdf7);box-shadow:0 8px 30px #183b3308}
-.history-panel h2{font-size:27px;margin:4px 0}
-.history-panel p{font-size:12px}
-.history-controls{display:flex;align-items:end;gap:10px;min-width:0}
-.history-picker{flex:1;min-width:0;position:relative}
-.history-picker .field{font-weight:700;margin-bottom:5px}
-.history-menu{position:relative}
-.history-menu summary{display:block;list-style:none;width:100%;padding:11px 38px 11px 12px;border:1px solid var(--line);border-radius:6px;background:#fffdf7;color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+/* Buttons and controls */
+.button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--surface);font-weight:600;font-size:14px;white-space:nowrap}
+.button:hover:not(:disabled){border-color:var(--ink-2)}
+.button.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.button.primary:hover:not(:disabled){background:#000}
+.quiet{border:0;background:none;padding:6px 8px;color:var(--muted);font-weight:600;font-size:14px}
+.quiet:hover{color:var(--ink)}
+.icon-button{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--surface);color:var(--ink-2)}
+.icon-button svg{width:18px;height:18px}
+.link{border:0;background:none;padding:0;text-align:left;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.link:hover{text-decoration-color:var(--ink)}
+input,select,textarea{border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--surface);height:38px;padding:0 12px;min-width:0}
+select{padding-right:28px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+textarea{height:140px;width:100%;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+
+/* Top bar */
+.topbar{position:relative;z-index:20;display:flex;align-items:center;gap:20px;padding:12px 32px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--figure);font-weight:600;font-size:20px;flex:none}
+.brand-mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--ink);color:#fff;font-size:18px}
+.topbar-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+
+/* Import, messages, banners */
+main{max-width:1320px;margin:0 auto;padding:24px 32px 40px}
+.importer{display:grid;gap:12px;margin-bottom:20px}
+.drop{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px;border:1.5px dashed var(--line-strong);border-radius:var(--r-sheet);background:var(--surface)}
+.drop.drag{border-color:var(--ink);background:var(--surface-2)}
+.drop h2{font-size:22px;margin-bottom:4px}
+.drop p{color:var(--muted);max-width:62ch}
+.paste summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;width:max-content}
+.paste[open] summary{margin-bottom:10px}
+.paste-actions{display:flex;justify-content:flex-end;margin-top:10px}
+#message:empty{display:none}
+#message{margin:0 0 16px;padding:10px 14px;border-radius:var(--r-control);font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+#message.error{border-color:#e3b9c0;background:var(--crimson-soft);color:#7a1426}
+.demo-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;padding:10px 14px;border-radius:var(--r-control);background:var(--est-soft);color:#5d3c06;font-size:14px}
+.empty{max-width:640px;margin:12vh auto 10vh;text-align:center}
+.empty h1{font-size:clamp(40px,6vw,64px);margin-bottom:16px}
+.empty p{color:var(--muted);font-size:17px;margin:0 auto 24px;max-width:56ch}
+
+/* Report header: the one bold element */
+.report-head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;padding:8px 0 24px;border-bottom:2px solid var(--ink)}
+.report-kicker{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-weight:600;font-size:14px;margin-bottom:6px}
+.movie-title{font-size:clamp(44px,6.4vw,92px);line-height:.95;letter-spacing:-.02em;text-wrap:balance}
+.report-meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;color:var(--muted);font-size:13.5px}
+.headline-gross{text-align:right;flex:none}
+.headline-gross .label{display:block;color:var(--muted);font-weight:600;font-size:14px}
+.headline-gross b{display:block;font-family:var(--figure);font-weight:700;color:var(--crimson);font-size:clamp(48px,7.4vw,108px);line-height:.92;letter-spacing:-.03em}
+.headline-gross .sub{display:block;color:var(--muted);font-size:13px;margin-top:14px}
+
+/* Ruled metric strip */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.metric{padding:16px 20px 18px;border-left:1px solid var(--line)}
+.metric:first-child{border-left:0;padding-left:0}
+.metric-label{display:block;color:var(--muted);font-weight:600;font-size:13px}
+.metric b{display:block;font-family:var(--figure);font-weight:600;font-size:34px;line-height:1.1;margin:2px 0 2px}
+.metric-note{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
+.metric.warn b{color:var(--est)}
+
+/* Sticky view bar */
+.viewbar{position:sticky;top:0;z-index:15;display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:14px 0 0;background:color-mix(in srgb,var(--canvas) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;border:0;background:none;padding:10px 12px 12px;font-weight:600;font-size:14.5px;color:var(--muted);white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--crimson)}
+.tab-count{color:var(--faint);font-weight:500;margin-left:2px}
+.filters{display:flex;gap:8px;align-items:flex-end;padding-bottom:10px}
+.field{display:grid;gap:3px}
+.field-label{font-size:12px;font-weight:600;color:var(--muted)}
+.field-search input{width:230px}
+.filter-actions{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 8px;color:var(--muted);font-size:13px}
+.filter-actions:empty{display:none}
+
+/* Content sheets */
+#content{padding-top:20px;display:grid;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sheet);padding:20px 22px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h2{font-size:24px}
+.panel-head .note,.note{color:var(--muted);font-size:13px}
+.overview{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:20px;align-items:start}
+.overview-side{display:grid;gap:20px}
+.blank{text-align:center;color:var(--muted);padding:48px 22px}
+
+/* Ledger tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;font-size:12.5px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+.numeric{text-align:right;white-space:nowrap}
+.rank{color:var(--faint);font-family:var(--figure);font-weight:600;width:28px}
+.location{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+.money{color:var(--crimson);font-weight:700}
+.total-row td{border-top:1px solid var(--line-strong);font-weight:700}
+.occupancy-track{height:4px;border-radius:2px;background:var(--bad-soft);margin-top:6px;overflow:hidden;min-width:60px}
+.occupancy-track i{display:block;height:100%;background:var(--ink-2);border-radius:2px}
+.showtime{font-family:var(--figure);font-weight:600;font-size:18px;text-decoration:none;white-space:nowrap}
+a.showtime:hover{text-decoration:underline;text-underline-offset:3px}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid var(--line-strong);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.chip.plf{border-color:var(--ink-2);background:var(--ink);color:#fff}
+.screen{color:var(--muted);font-size:12.5px;margin-left:6px;white-space:nowrap}
+
+/* Status badges */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.badge.ok{color:var(--ok)}
+.badge.est{color:var(--est)}
+.badge.bad{color:var(--bad)}
+.map-note{margin-top:4px;font-size:12.5px;color:var(--muted)}
+.map-note summary{cursor:pointer;width:max-content}
+.map-note p{margin-top:4px;max-width:52ch}
+
+/* Overview bars and chain rows */
+.bars{display:grid;gap:9px}
+.bar-row{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;font-size:14px}
+.bar-row b{font-weight:700}
+.bar-track{height:10px;border-radius:2px;background:var(--bad-soft);overflow:hidden}
+.bar-fill{height:100%;background:var(--crimson)}
+.bar-value{font-weight:600;min-width:72px;text-align:right}
+.chain-row{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chain-row:last-child{border-bottom:0}
+.chain-row b{font-weight:700}
+.chain-row .money{text-align:right}
+.chain-row .tiny-label{color:var(--muted);font-size:12.5px}
+.chain-row .tiny-label.right{text-align:right}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;margin-top:4px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.pagination .toolbar{display:flex;gap:8px}
+
+/* Sales growth */
+.compare-field{max-width:340px;margin-bottom:16px}
+.growth-metrics{grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin-bottom:12px}
+.growth h3{font-size:19px;margin:22px 0 6px}
+.growth-note{color:var(--muted);font-size:13px;max-width:80ch}
+.change-up{color:var(--ok)}
+.change-down{color:var(--crimson)}
+.error-text{color:#7a1426}
+
+/* Data notes */
+.notes-list details{border-bottom:1px solid var(--line);padding:12px 0}
+.notes-list details:last-child{border-bottom:0}
+.notes-list summary{cursor:pointer;font-weight:600}
+.notes-list p{color:var(--ink-2);margin-top:8px;max-width:78ch;line-height:1.6}
+.fineprint{color:var(--faint);font-size:12.5px;line-height:1.6;max-width:110ch;margin-top:20px}
+
+/* Sheets (dialogs) */
+dialog.sheet{border:0;padding:0;border-radius:var(--r-sheet);width:min(1080px,calc(100vw - 48px));max-height:calc(100vh - 64px);background:var(--surface);color:var(--ink);box-shadow:0 24px 60px #161b2633}
+dialog.sheet-narrow{width:min(620px,calc(100vw - 48px))}
+dialog::backdrop{background:#161b2666;backdrop-filter:blur(2px)}
+.sheet-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px 14px;background:var(--surface);border-bottom:1px solid var(--line);z-index:1}
+.sheet-head h2{font-size:28px}
+.sheet-meta{color:var(--muted);font-size:13.5px;margin-top:4px}
+.sheet-body{padding:8px 24px 24px;overflow:auto}
+.help-steps{margin:12px 0 0;padding-left:20px;display:grid;gap:12px;line-height:1.6}
+.help-note{color:var(--muted);font-size:13.5px;margin-top:16px;line-height:1.6}
+
+/* Footer and drag overlay */
+.site-footer{max-width:1320px;margin:0 auto;padding:20px 32px 40px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.footer-meta{display:flex;gap:16px}
+.global-drop{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#161b26d9;color:#fff;text-align:center}
+.global-drop h2{font-size:32px;margin-bottom:6px}
+body.dragging .global-drop{display:grid}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media print{.no-print,.topbar,.site-footer{display:none!important}body{background:#fff}.panel{border:0;padding:0}}
+
+/* Report picker in the top bar: a select-like trigger that opens a list of completed scans. */
+.history-panel{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;max-width:640px}
+.history-menu{position:relative;flex:1 1 auto;min-width:0}
+.history-menu summary{list-style:none;display:block;height:38px;line-height:36px;padding:0 36px 0 12px;border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--surface-2);font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;position:relative}
 .history-menu summary::-webkit-details-marker{display:none}
-.history-menu summary::after{content:'⌄';position:absolute;right:15px;top:7px;font-size:19px;color:var(--muted)}
-.history-menu summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-.history-menu[open] summary{border-color:#7b9c83;border-bottom-left-radius:0;border-bottom-right-radius:0}
-.history-list{position:absolute;z-index:10;top:100%;left:0;right:0;max-height:350px;overflow-y:auto;scrollbar-gutter:stable;padding-right:20px;background:#fffdf7;border:1px solid #9eb0a0;border-top:0;border-radius:0 0 8px 8px;box-shadow:0 18px 35px #183b3326}
-.history-row{display:flex;align-items:stretch;border-top:1px solid #e6e9e0}
-.history-row.current{background:#e8efe4}
-.history-row button{border:0;background:transparent;color:var(--ink);cursor:pointer}
-.history-open{flex:1;text-align:left;padding:12px;font-size:12px;line-height:1.5}
-.history-open:hover,.history-hide:hover{background:#e8efe4}
-.history-hide{flex:0 0 40px;font-size:22px;line-height:1;color:#955c4b!important}
-.history-empty{padding:16px;font-size:12px;color:var(--muted)}
-.history-restore{width:100%;border:0;border-top:1px solid var(--line);background:#edf2e8;color:var(--ink);text-align:left;padding:12px;font-size:12px;font-weight:700;cursor:pointer}
-.history-restore:hover{background:#dce8d8}
-.history-controls .button{white-space:nowrap}
-body.has-report .history-panel{padding:16px 22px;margin-bottom:18px}
-body.has-report .history-panel h2{font-size:23px}
-@media(max-width:900px){.history-panel{grid-template-columns:1fr;gap:15px}}
-@media(max-width:650px){.history-panel{padding:17px;gap:12px}.history-panel h2{font-size:23px}.history-controls{align-items:stretch;flex-direction:column}.history-controls .button{align-self:flex-start}body.has-report .history-panel{padding:16px}}
-@media print{.history-panel{display:none!important}}
-.growth .compare-field{max-width:360px;margin:0 0 18px}
-.growth-metrics{grid-template-columns:1.4fr 1fr 1fr 1fr}
-.growth-note{font-size:12px;opacity:.8;max-width:900px}
-.growth h3{margin:26px 0 10px}
-.change-up{color:#1f7a4d}
-.change-down{color:#b3402a}
-.error-text{color:#b3402a}
-@media(max-width:650px){.growth-metrics{grid-template-columns:1fr 1fr}}
+.history-menu summary::after{content:"";position:absolute;right:14px;top:14px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.history-menu[open] summary{border-color:var(--ink)}
+.history-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);min-width:min(520px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sheet);box-shadow:0 18px 40px #161b2626;padding:8px;z-index:30}
+.history-note{color:var(--muted);font-size:12.5px;padding:6px 8px 8px}
+.history-list{max-height:min(60vh,460px);overflow:auto}
+.history-row{display:flex;align-items:stretch;border-radius:var(--r-control)}
+.history-row:hover{background:var(--surface-2)}
+.history-row.current{background:var(--crimson-soft)}
+.history-open{flex:1;border:0;background:none;text-align:left;padding:9px 10px;font-size:13.5px;line-height:1.4}
+.history-row.current .history-open{font-weight:700}
+.history-hide{border:0;background:none;width:36px;color:var(--faint);font-size:18px;border-radius:var(--r-control)}
+.history-hide:hover{color:var(--crimson)}
+.history-empty{color:var(--muted);font-size:13.5px;padding:10px}
+.history-restore{margin:6px 4px 2px;border:0;background:none;color:var(--crimson);font-weight:600;font-size:13px}
 
-</style></head><body>
-<a href="#workspace" class="skip-link">Skip to report workspace</a>
-<header><div class="brand"><span>F</span>frame<small>BOXOFFICE STUDIO</small></div><nav class="header-nav" aria-label="Site navigation"><button class="quiet" id="help-open">How it works</button><a class="scan-link" href="https://github.com/sathvikm9/fandango-movie-reports/actions/workflows/report.yml" target="_blank" rel="noopener noreferrer">Scan on GitHub <span aria-hidden="true">↗</span></a><div class="privacy"><i class="dot"></i>Local processing</div></nav></header>
-<main id="workspace"><section class="intro"><div class="intro-copy"><div class="eyebrow"><span class="hero-line"></span>A clearer view of the boxoffice</div><h1>Every show.<br><em>One clear picture.</em></h1><p class="subtle">Open a completed scan or import a report. Explore your numbers,<br class="desktop-break"> find the story, and share a beautifully clear picture.</p><div class="hero-tags"><span>No account required</span><span>No file uploads</span><span>Built for USA reports</span></div></div><div class="toolbar no-print"><button class="button" id="toggle-import" aria-expanded="true">Import report</button><button class="button primary" id="download-report" disabled>Download Report</button></div><div class="hero-stamp" aria-hidden="true"><span>USA</span><b>01 / OPEN<br>02 / EXPLORE<br>03 / SHARE</b></div></section>
-<section id="history" class="history-panel no-print" hidden><div><div class="eyebrow">Completed scans</div><h2>Report history.</h2><p id="history-note" class="subtle">Select a movie, show date and scan time.</p></div><div class="history-controls"><div class="history-picker"><span class="field">Movie / name / show date / scan time</span><details id="history-menu" class="history-menu"><summary id="history-trigger">Choose a completed scan</summary><div id="history-list" class="history-list"></div></details></div><button class="button" id="refresh-history" hidden>Refresh</button></div></section>
-<section class="importer no-print" id="importer"><div class="drop" id="drop"><div class="file-icon" aria-hidden="true">↥</div><div><h2>Drop your report here.</h2><p class="subtle">ZIP artifact or latest.json. You can also paste a file.</p><button class="button primary" id="choose">Choose file</button><input id="file" type="file" accept=".zip,.json,application/json,application/zip" multiple hidden></div></div><div class="paste"><label for="json">Or paste your report JSON</label><textarea id="json" placeholder='Paste the contents of latest.json here. ZIP files belong in the drop area.' spellcheck="false"></textarea><div class="toolbar"><span class="note">No account, upload or server required.</span><button class="button" id="paste-load">Load JSON</button></div></div></section>
-<div id="message" role="status" aria-live="polite"></div><div id="demo-banner" class="demo-banner" hidden><span><b>Demo preview.</b> These theatres and figures are fictional. Import a scan artifact for real results.</span><button class="quiet" id="demo-import">Import your report ↗</button></div>
-<section id="empty" class="empty"><div class="empty-top"><div><div class="eyebrow">A small file. The whole picture.</div><h2>Your report, brought into focus.</h2></div><button class="button" id="try-demo">Explore a sample <span aria-hidden="true">↗</span></button></div><div class="feature-grid"><article><span class="step-number">01</span><h3>Open your scan</h3><p>Choose a completed run from history, or drop a ZIP or JSON file. Imported files stay in your browser.</p></article><article><span class="step-number">02</span><h3>Follow the numbers</h3><p>Filter by state and chain. Compare theatres, open individual shows, and inspect source warnings.</p></article><article><span class="step-number">03</span><h3>Make it shareable</h3><p>One button creates a high-resolution JPEG with your date, current filters, state totals, and leading theatres.</p></article></div></section>
-<section id="dashboard" hidden><div class="report-head"><div><div class="eyebrow">USA / Scan report</div><div class="report-title" id="report-title"></div><div class="meta" id="report-meta"></div></div></div><div class="filters no-print"><label class="field">Search<input id="search" type="search" placeholder="Theatre, city or state…"></label><label class="field">State<select id="state"><option value="">All states</option></select></label><label class="field">Chain<select id="chain"><option value="">All chains</option></select></label><label class="field">Sort by<select id="sort"><option value="gross">Highest gross</option><option value="occupancy">Highest occupancy</option><option value="booked">Most booked</option><option value="state">State A–Z</option><option value="name">Theatre A–Z</option></select></label></div><div class="metrics" id="metrics"></div><nav class="tabs no-print" aria-label="Report views"><button class="tab" data-tab="overview" aria-selected="true">Overview</button><button class="tab" data-tab="growth" aria-selected="false">Sales growth</button><button class="tab" data-tab="theatres" aria-selected="false">Theatres <span id="theatre-count"></span></button><button class="tab" data-tab="shows" aria-selected="false">All shows <span id="show-count"></span></button><button class="tab" data-tab="states" aria-selected="false">States</button><button class="tab" data-tab="notes" aria-selected="false">Data notes</button></nav><div id="content"></div><p class="fineprint" id="fineprint"></p></section>
-</main><footer><div><b>frame /</b> Independent report studio. Not affiliated with Fandango.<span class="footer-memory">Imported files stay in this tab. Closing it clears the data.</span></div><div class="footer-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></div></footer><dialog id="detail" aria-labelledby="detail-title"><div class="modal-head"><div><div class="eyebrow">Theatre detail</div><h2 id="detail-title"></h2><p class="meta" id="detail-meta"></p></div><button class="button" id="detail-close" aria-label="Close theatre detail">Close</button></div><div class="scroll" id="detail-content"></div></dialog>
-<dialog id="help" aria-labelledby="help-title"><div class="modal-head"><div><div class="eyebrow">A quick guide</div><h2 id="help-title">From scan to share.</h2></div><button class="button" id="help-close">Close</button></div><ol class="help-steps"><li><b>Generate your scan on GitHub.</b><p>Use the separate manual workflow with movie IDs and dates. Add optional movie names for readable job and history labels.</p></li><li><b>Choose a run or import a ZIP.</b><p>The hosted site loads public reports directly from this repository. Use × in history to hide a run only on this device; Restore hidden brings it back. You can still drop a ZIP, choose latest.json, or paste JSON.</p></li><li><b>Explore, then download.</b><p>Search theatres and filter states/chains. Download Report creates a JPEG for the selected data, not just the current table page.</p></li></ol><div class="help-notice"><b>Public scans, private imports.</b><p>Hosted history reads completed reports from the public data branch. Imported files are never uploaded. Closing the tab clears imported data. This page cannot start scans or access your GitHub account.</p><p>Booked/held and gross remain source-based estimates, not audited sales. Source discrepancies stay visible.</p></div></dialog>
-<div class="global-drop" aria-hidden="true"><div><span>↥</span><h2>Drop to open your report.</h2><p>ZIP or JSON. Processed only in this browser.</p></div></div>
-<script id="initial-data" type="application/json">null</script><script>(()=>{
+/* Tablet and phone. Tables become stacked rows: each cell shows its own label. */
+@media (max-width:1020px){
+  .overview{grid-template-columns:1fr}
+  .viewbar{align-items:stretch}
+  .filters{flex-wrap:wrap}
+}
+@media (max-width:720px){
+  body{font-size:15px}
+  .topbar{flex-wrap:wrap;gap:10px;padding:10px 16px}
+  .history-panel{order:3;flex-basis:100%;max-width:none}
+  .topbar-actions{gap:4px}
+  #help-open{display:none}
+  .topbar-actions .button{height:36px;padding:0 12px}
+  main{padding:16px 16px 32px}
+  .drop{flex-direction:column;align-items:flex-start;padding:18px}
+  .empty{margin:8vh auto}
+  .report-head{flex-direction:column;align-items:flex-start;gap:14px;padding-bottom:18px}
+  .headline-gross{text-align:left}
+  .metrics,.growth-metrics{grid-template-columns:1fr 1fr}
+  .metric{padding:12px 14px 14px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+  .metric:nth-child(odd){border-left:0;padding-left:0}
+  .metric:nth-child(-n+2){border-top:0}
+  .metric b{font-size:28px}
+  .viewbar{gap:6px;padding-top:6px}
+  .tabs{margin:0 -16px;padding:0 10px}
+  .filters{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:4px 16px 10px;gap:8px;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .field{flex:none}
+  .field-search input{width:200px}
+  .panel{padding:16px;border-radius:8px}
+  .panel-head{flex-direction:column;gap:2px}
+  .panel-head h2{font-size:21px}
+  /* Stacked rows */
+  table.rtable thead{display:none}
+  table.rtable,table.rtable tbody{display:block}
+  table.rtable tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+  table.rtable tr:last-child{border-bottom:0}
+  table.rtable td{display:block;padding:0;border:0;text-align:left}
+  table.rtable tbody tr:hover td{background:none}
+  table.rtable td[data-label]::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:600;color:var(--muted)}
+  table.rtable td.primary{grid-column:1/-1}
+  table.rtable td.primary::before{display:none}
+  table.rtable td.rank{display:none}
+  table.rtable td.numeric{white-space:normal}
+  table.rtable .occupancy-track{max-width:140px}
+  .bar-row{grid-template-columns:34px 1fr auto}
+  .pagination{flex-direction:column;align-items:stretch}
+  .pagination .toolbar .button{flex:1;justify-content:center}
+  dialog.sheet,dialog.sheet-narrow{width:100vw;max-width:100vw;max-height:92vh;margin:auto 0 0;border-radius:14px 14px 0 0}
+  .sheet-head{padding:16px}
+  .sheet-head h2{font-size:23px}
+  .sheet-body{padding:4px 16px 24px}
+  .site-footer{padding:16px}
+}
+</style>
+</head><body>
+<a href="#workspace" class="skip-link">Skip to the report</a>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">F</span><span class="brand-name">Frame</span></div>
+  <section id="history" class="history-panel no-print" hidden aria-label="Report history">
+    <details id="history-menu" class="history-menu">
+      <summary id="history-trigger">Choose a completed scan</summary>
+      <div class="history-pop">
+        <p id="history-note" class="history-note">Select a movie, show date and scan time.</p>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </details>
+    <button class="icon-button" id="refresh-history" hidden aria-label="Refresh report history" title="Refresh report history"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </section>
+  <nav class="topbar-actions no-print" aria-label="Report actions">
+    <button class="quiet" id="help-open">How it works</button>
+    <button class="button" id="toggle-import" aria-expanded="true">Import</button>
+    <button class="button primary" id="download-report" disabled>Download report</button>
+  </nav>
+</header>
+<main id="workspace">
+  <section class="importer no-print" id="importer" aria-label="Import a report">
+    <div class="drop" id="drop">
+      <div>
+        <h2>Open a report file</h2>
+        <p>Drop the ZIP from a GitHub Actions run, or its latest.json. Files are read in this browser and never uploaded.</p>
+      </div>
+      <button class="button primary" id="choose">Choose file</button>
+      <input id="file" type="file" accept=".zip,.json,application/json,application/zip" multiple hidden>
+    </div>
+    <details class="paste">
+      <summary>Paste report JSON instead</summary>
+      <textarea id="json" aria-label="Report JSON" placeholder="Paste the contents of latest.json" spellcheck="false"></textarea>
+      <div class="paste-actions"><button class="button" id="paste-load">Open pasted JSON</button></div>
+    </details>
+  </section>
+  <div id="message" role="status" aria-live="polite"></div>
+  <div id="demo-banner" class="demo-banner" hidden>
+    <span><b>Sample report.</b> Every theatre and figure here is fictional.</span>
+    <button class="quiet" id="demo-import">Open a real report</button>
+  </div>
+  <section id="empty" class="empty">
+    <h1>Box office, show by show.</h1>
+    <p>Pick a completed scan from the report list at the top, or open a report file. You'll see estimated gross, booked seats, theatres, formats and how sales moved between scans.</p>
+    <div class="empty-actions"><button class="button" id="try-demo">Look at a sample report</button></div>
+  </section>
+  <section id="dashboard" hidden>
+    <div class="report-head">
+      <div class="title-block">
+        <p class="report-kicker" id="report-kicker"></p>
+        <h1 class="movie-title" id="report-title"></h1>
+        <p class="report-meta" id="report-meta"></p>
+      </div>
+      <div class="headline-gross" id="headline-gross"></div>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="viewbar no-print">
+      <nav class="tabs" aria-label="Report views">
+        <button class="tab" data-tab="overview" aria-selected="true">Overview</button>
+        <button class="tab" data-tab="theatres" aria-selected="false">Theatres <span id="theatre-count" class="tab-count"></span></button>
+        <button class="tab" data-tab="shows" aria-selected="false">Shows <span id="show-count" class="tab-count"></span></button>
+        <button class="tab" data-tab="states" aria-selected="false">States</button>
+        <button class="tab" data-tab="growth" aria-selected="false">Sales growth</button>
+        <button class="tab" data-tab="notes" aria-selected="false">Data notes</button>
+      </nav>
+      <div class="filters">
+        <label class="field field-search"><span class="field-label">Search</span><input id="search" type="search" placeholder="Theatre, city or state"></label>
+        <label class="field"><span class="field-label">State</span><select id="state"><option value="">All states</option></select></label>
+        <label class="field"><span class="field-label">Chain</span><select id="chain"><option value="">All chains</option></select></label>
+        <label class="field"><span class="field-label">Sort</span><select id="sort"><option value="gross">Highest gross</option><option value="occupancy">Highest occupancy</option><option value="booked">Most booked</option><option value="state">State A–Z</option><option value="name">Theatre A–Z</option></select></label>
+      </div>
+    </div>
+    <div id="content"></div>
+    <p class="fineprint" id="fineprint"></p>
+  </section>
+</main>
+<footer class="site-footer">
+  <p><b>Frame</b> is an independent report viewer, not affiliated with Fandango. Booked/held and gross are estimates from public seat maps.</p>
+  <p class="footer-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
+</footer>
+<dialog id="detail" class="sheet" aria-labelledby="detail-title">
+  <div class="sheet-head">
+    <div><h2 id="detail-title"></h2><p class="sheet-meta" id="detail-meta"></p></div>
+    <button class="button" id="detail-close" aria-label="Close theatre detail">Close</button>
+  </div>
+  <div class="sheet-body" id="detail-content"></div>
+</dialog>
+<dialog id="help" class="sheet sheet-narrow" aria-labelledby="help-title">
+  <div class="sheet-head">
+    <h2 id="help-title">How it works</h2>
+    <button class="button" id="help-close">Close</button>
+  </div>
+  <div class="sheet-body help-body">
+    <ol class="help-steps">
+      <li><b>Scan on GitHub.</b> Run the manual workflow with movie IDs and dates. Optional movie names make the report list easier to read.</li>
+      <li><b>Open the report.</b> The newest completed scan opens by itself. Pick another from the list at the top, or open a ZIP or latest.json. Use × to hide a report on this device; Restore hidden brings it back.</li>
+      <li><b>Explore and download.</b> Search and filter theatres, open any theatre for every show, and compare scans under Sales growth. Download report saves a JPEG of the current filters.</li>
+    </ol>
+    <p class="help-note">Hosted reports are read from the repository's public data branch. Imported files stay in this tab and are cleared when you close it. Booked/held and gross are estimates from public seat maps, not audited sales.</p>
+  </div>
+</dialog>
+<div class="global-drop" aria-hidden="true"><div><h2>Drop to open the report</h2><p>ZIP or JSON, read only in this browser.</p></div></div>
+<script id="initial-data" type="application/json">null</script>
+<script>(()=>{
 const HOSTED_VIEWER=false;
 const COUNTING_VERSION=3;
 const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -483,7 +797,7 @@ const hiddenStore='frame-hidden-report-history-v1';
 let hiddenReports=new Set();
 if(HOSTED_VIEWER)try{const saved=JSON.parse(localStorage.getItem(hiddenStore)??'[]');if(Array.isArray(saved))hiddenReports=new Set(saved.filter(key=>typeof key==='string'&&key.length<180).slice(0,1000));}catch{}
 function saveHidden(){try{localStorage.setItem(hiddenStore,JSON.stringify([...hiddenReports]));}catch{}}
-const smallScreen=window.matchMedia('(max-width:650px)'),pageSize=()=>smallScreen.matches?10:50;
+const smallScreen=window.matchMedia('(max-width:720px)'),pageSize=()=>smallScreen.matches?10:50;
 const num=n=>n===null||n===undefined?'Unknown':n.toLocaleString('en-US');
 const pct=n=>n===null||n===undefined?'Unknown':n.toFixed(1)+'%';
 const clock=(value,zone)=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:zone,dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}catch{return 'Unknown';}};
@@ -507,9 +821,10 @@ function renderHistory(){
 function activate(key){activeKey=key;active=loaded.get(key);compareKey=null;compareError='';renderHistory();page=0;$('search').value='';
   $('state').innerHTML='<option value="">All states</option>'+[...new Set(active.theaters.map(t=>t.state))].sort().map(s=>`<option value="${esc(s)}">${esc(s||'Unspecified')}</option>`).join('');
   $('chain').innerHTML='<option value="">All chains</option>'+[...new Set(active.theaters.map(t=>t.chain))].sort().map(s=>`<option>${esc(s)}</option>`).join('');
-  $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=exporting;document.body.classList.add('has-report');$('demo-banner').hidden=!active.demo;document.querySelector('.intro h1').textContent='Your report workspace.';
-  $('report-title').textContent=showsHeading(active.date);
-  $('report-meta').textContent=`Checked ${clock(active.checkedAt,'America/Chicago')} Central · ${clock(active.checkedAt,'Asia/Kolkata')} IST${active.recheckedAt?` · unresolved shows rechecked ${clock(active.recheckedAt,'America/Chicago')} Central`:''} · ${active.scope||'Imported scope'}`;
+  $('dashboard').hidden=false;$('empty').hidden=true;$('download-report').disabled=exporting;document.body.classList.add('has-report');$('demo-banner').hidden=!active.demo;
+  $('report-title').textContent=active.movieTitle||`Movie ${active.movieId}`;
+  $('report-kicker').innerHTML=[showsHeading(active.date),`Movie ${active.movieId}`,active.scope&&active.scope!=='nationwide'?'Pilot ZIPs':'Nationwide',active.mode==='showtimes'?'Showtimes only':''].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
+  $('report-meta').innerHTML=[`Checked ${clock(active.checkedAt,'America/Chicago')} CT`,`${clock(active.checkedAt,'Asia/Kolkata')} IST`,active.recheckedAt?`Unresolved shows rechecked ${clock(active.recheckedAt,'America/Chicago')} CT`:''].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   render();
 }
 function addReport(text,label,key=`import:${++importCount}`){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const report=validateReport(JSON.parse(text));loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
@@ -570,18 +885,27 @@ function getRows(){const q=$('search').value.trim().toLowerCase(),state=$('state
   return makeRows(active).filter(({theater:t})=>(!q||`${t.name} ${t.city} ${t.state}`.toLowerCase().includes(q))&&(!state||t.state===state)&&(!chain||t.chain===chain));
 }
 function order(groups){const sort=$('sort').value;return groups.sort((a,b)=>sort==='state'?(a.rows[0]?.theater.state??a.name).localeCompare(b.rows[0]?.theater.state??b.name)||a.name.localeCompare(b.name):sort==='name'?a.name.localeCompare(b.name):(b[sort==='gross'?'grossCents':sort]??-1)-(a[sort==='gross'?'grossCents':sort]??-1)||a.name.localeCompare(b.name));}
-function meter(value){return `<div class="occupancy-track"><i style="width:${Math.min(100,Math.max(0,value??0))}%"></i></div>`;}
-function metrics(rows){const s=summarize(rows),partial=s.unpriced||s.unknown;
-  $('metrics').innerHTML=[['Est. gross',dollars(s.grossCents),`${partial?'Known priced maps only':'Listed base-price total'} · USD`,true],['Booked / held',num(s.booked),`${num(s.available)} observed available${s.blockedRemoved?` · ${num(s.blockedRemoved)} blocked seats removed (raw ${num(s.bookedRaw)})`:''}`],['Occupancy',pct(s.occupancy),`${num(s.capacity||null)} ${s.countAgreement?'provider-estimated':'counted'} capacity`],['Theatres',num(s.theaters),'Within selected filters'],['Showtimes',num(s.shows),active.mode==='showtimes'?'Seat data not requested':`${s.known} counted · ${s.unknown} unresolved`]].map(([name,value,note,feature])=>`<div class="metric ${feature?'featured':''}"><small>${name}</small><b>${esc(value)}</b><p>${esc(note)}</p></div>`).join('');
+function meter(value){return `<div class="occupancy-track" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,value??0))}%"></i></div>`;}
+// Plain-language labels for counting statuses and unresolved reasons.
+const STATUS={verified:['Verified','ok'],'provider-reconciled':['Reconciled','est'],'count-agreement':['Count agreement','est'],'map-only':['Map only','est'],'drawn-seats':['Drawn seats','est'],'availability-differs':['Availability differs','est'],'soldout-estimate':['Sold out, estimated','est'],unknown:['Unresolved','bad']};
+const REASON={'general-admission':'General admission, no seat map','counting-discrepancy':'Fandango and seat map disagree','theatre-system-error':'Theatre system not answering','sold-out':'Sold out, capacity unknown','no-seat-map-hash':'No seat map link','missing-geometry':'Seat map missing','HTTP 500':'Fandango error','not-requested':'Seat data not requested'};
+const reasonText=r=>REASON[r]??r;
+function badge(record){const [label,tone]=record?STATUS[record.status]??[record.status,'est']:['Not requested','bad'];return `<span class="badge ${tone}">${esc(label)}</span>`;}
+const cell=(label,content,cls='')=>`<td data-label="${esc(label)}"${cls?` class="${cls}"`:''}>${content}</td>`;
+const formatChip=f=>`<span class="chip${/^(standard|3d)$/i.test(f)?'':' plf'}">${esc(f)}</span>`;
+function metrics(rows){const s=summarize(rows),partial=s.unpriced||s.unknown,seats=active.mode!=='showtimes';
+  $('headline-gross').innerHTML=seats?`<span class="label">Estimated gross</span><b>${esc(dollars(s.grossCents))}</b><span class="sub">${partial?'Counted, priced shows only':'Listed base prices'}, USD</span>`:'<span class="label">Seat counts</span><b>—</b><span class="sub">This scan collected showtimes only</span>';
+  const items=[['Booked / held',num(s.booked),s.blockedRemoved?`${num(s.blockedRemoved)} blocked seats removed, raw ${num(s.bookedRaw)}`:`${num(s.available)} seats still available`],['Occupancy',pct(s.occupancy),`of ${num(s.capacity||null)} seats`],['Theatres',num(s.theaters),`${num(s.shows)} shows`],['Counted shows',seats?`${num(s.known)} / ${num(s.shows)}`:'—',seats?(s.unknown?`${num(s.unknown)} unresolved, left out of totals`:'Every show counted'):'Seat data not requested',s.unknown>0]];
+  $('metrics').innerHTML=items.map(([name,value,note,warn])=>`<div class="metric${warn?' warn':''}"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span></div>`).join('');
   $('theatre-count').textContent=s.theaters;$('show-count').textContent=s.shows;
-  $('fineprint').textContent=`${s.flagged?`${s.flagged} reconciled/agreement/sold-out estimate(s). `:''}${s.countAgreement?`${s.countAgreement} count-agreement map(s) retain capacity/availability warnings; ${s.unmappedCapacity} reported capacity positions are absent from maps. `:''}${s.unknown&&active.mode==='seats'?`${s.unknown} unresolved map(s) excluded from totals. `:''}Booked/held estimates are not confirmed sales. Count agreement does not verify geometry; these cases use provider-estimated capacity and only observed map availability. Raw R positions are not automatically sales. Gross excludes fees, taxes and discounts. ZIP-sweep completion does not prove exhaustive nationwide coverage.`;
+  $('fineprint').textContent=`${s.flagged?`${s.flagged} show(s) use a labelled estimate rule. `:''}${s.unknown&&seats?`${s.unknown} unresolved show(s) are left out of totals. `:''}Booked/held are reserved or held seats on public seat maps, not confirmed sales. Gross uses listed adult/base prices and excludes fees, taxes and discounts. The ZIP search plan does not prove every US theatre was found.`;
 }
-function theatreTable(groups,ranked=false){return `<div class="scroll"><table><thead><tr>${ranked?'<th>#</th>':''}<th>Theatre / location</th><th>Chain</th><th class="numeric">Shows</th><th class="numeric">Booked / capacity</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map((g,i)=>{const t=g.rows[0].theater;return `<tr>${ranked?`<td class="rank">${String(i+1).padStart(2,'0')}</td>`:''}<td><button class="link theatre-name" data-theatre="${esc(t.id)}">${esc(t.name)}</button><span class="location">${esc(t.city)}, ${esc(t.state)}</span></td><td>${esc(t.chain)}</td><td class="numeric">${g.shows}</td><td class="numeric">${num(g.booked)} / ${num(g.capacity||null)}${g.unknown?`<span class="location">${g.unknown} unknown map(s)</span>`:''}</td><td class="numeric">${pct(g.occupancy)}${meter(g.occupancy)}</td><td class="numeric" title="${esc(exactDollars(g.grossCents))}"><b>${dollars(g.grossCents)}</b>${g.unpriced?'<span class="location">Partial pricing</span>':''}</td></tr>`;}).join('')}</tbody></table></div>`;}
-function formatTable(rows){const groups=formatGroups(rows),total=summarize(rows);return `<div class="scroll"><table><thead><tr><th>Format</th><th class="numeric">Shows</th><th class="numeric">Booked / held</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td class="numeric">${num(g.shows)}</td><td class="numeric">${num(g.booked)}${g.unknown?`<span class="location">${g.unknown} unknown map(s)</span>`:''}</td><td class="numeric">${pct(g.occupancy)}</td><td class="numeric">${dollars(g.grossCents)}${g.unpriced?'<span class="location">Partial pricing</span>':''}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="numeric"><b>${num(total.shows)}</b></td><td class="numeric"><b>${num(total.booked)}</b></td><td class="numeric"><b>${pct(total.occupancy)}</b></td><td class="numeric"><b>${dollars(total.grossCents)}</b></td></tr></tbody></table></div>`;}
-function suggestionList(){const list=active.blockedSuggestions??[];if(!list.length)return '';return `<section class="panel ranking"><div class="panel-head"><h2>Possible blocked seats.</h2><span class="note">Not applied · seats R in every show on one screen</span></div><div class="scroll"><table><thead><tr><th>Theatre</th><th>Screen</th><th class="numeric">Shows</th><th>Seats</th></tr></thead><tbody>${list.map(x=>`<tr><td><b>${esc(x.theater)}</b><span class="location">${esc(x.theaterId)}</span></td><td>${esc(x.screen)}</td><td class="numeric">${x.shows}</td><td>${esc(x.seats.join(', '))}</td></tr>`).join('')}</tbody></table></div><p class="growth-note">Check these seats on Fandango, then add real blocked seats to data/blocked-seats.json in the repository.</p></section>`;}
-function warningList(rows){const groups=warningGroups(rows);return `<section class="panel ranking"><div class="panel-head"><h2>Theatres to check.</h2><span class="note">${groups.length} theatres / ${groups.reduce((n,g)=>n+g.issues.length,0)} affected shows</span></div>${groups.length?`<div class="scroll"><table><thead><tr><th>Theatre / location</th><th>Affected showtimes</th><th>What needs checking</th></tr></thead><tbody>${groups.map(g=>`<tr><td><button class="link theatre-name" data-theatre="${esc(g.theater.id)}">${esc(g.theater.name)}</button><span class="location">${esc(g.theater.city)}, ${esc(g.theater.state)}</span></td><td>${g.issues.map(i=>`<span class="location">${esc(i.show.localDateTime.slice(0,10))} ${esc(localTime(i.show.localDateTime))}</span>`).join('')}</td><td>${g.issues.map(i=>`<span class="location"><b>${esc(localTime(i.show.localDateTime))}</b> · ${esc(i.status)}${i.unpriced?' · price unknown':''}${i.unmappedCapacity?` · ${i.unmappedCapacity} map positions missing`:''}${i.reason?` · ${esc(i.reason)}`:''}${i.warnings.length?` · ${esc(i.warnings.join('; '))}`:''}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div>`:'<p>No source warnings in the current filters.</p>'}</section>`;}
-function showTable(rows){return `<table><thead><tr><th>Theatre</th><th>Local showtime</th><th class="numeric">Booked / capacity</th><th class="numeric">Available</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th><th>Source status</th></tr></thead><tbody>${rows.map(({theater:t,show:s,record:r})=>`<tr><td><b>${esc(t.name)}</b><span class="location">${esc(t.city)}, ${esc(t.state)}</span></td><td>${s.bookingUrl?`<a href="${esc(s.bookingUrl)}" target="_blank" rel="noopener noreferrer">${localTime(s.localDateTime)} ↗</a>`:localTime(s.localDateTime)}<span class="location">${esc(s.localDateTime.slice(0,10))} · ${esc(s.format)}${r?.screen?` · Screen ${esc(r.screen)}`:''}</span></td><td class="numeric">${num(r?.booked)} / ${num(r?.capacity)}${r?.blockedRemoved?`<span class="location" title="${esc(r.blockedSeats.join(', '))}">${r.blockedRemoved} blocked removed (raw ${num(r.bookedRaw)})</span>`:''}</td><td class="numeric">${num(r?.available)}</td><td class="numeric">${pct(r?.capacity?100*r.booked/r.capacity:null)}</td><td class="numeric" title="${esc(exactDollars(r?.grossCents))}">${dollars(r?.grossCents)}</td><td><span class="status ${!r||r.status!=='verified'?'warn':''}">${esc(r?.status??'not requested')}</span>${r?.reason?`<span class="location">${esc(r.reason)}</span>`:''}${r?.warnings?.length?`<details class="map-note"><summary>Source note</summary><p>${esc(r.warnings.join('; '))}</p></details>`:''}</td></tr>`).join('')}</tbody></table>`;}
-function pagination(total){const size=pageSize(),max=Math.max(1,Math.ceil(total/size));return `<div class="pagination"><span>${total?`${page*size+1}–${Math.min(total,(page+1)*size)}`:'0'} of ${num(total)} · Page ${page+1} / ${max}</span><div class="toolbar"><button class="button" data-page="prev" ${page===0?'disabled':''}>Previous</button><button class="button" data-page="next" ${page+1>=max?'disabled':''}>Next</button></div></div>`;}
+function theatreTable(groups,ranked=false){return `<div class="scroll"><table class="rtable"><thead><tr>${ranked?'<th>#</th>':''}<th>Theatre</th><th class="numeric">Shows</th><th class="numeric">Booked / seats</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map((g,i)=>{const t=g.rows[0].theater;return `<tr>${ranked?`<td class="rank">${i+1}</td>`:''}<td class="primary"><button class="link theatre-name" data-theatre="${esc(t.id)}">${esc(t.name)}</button><span class="location">${esc(t.city)}, ${esc(t.state)} · ${esc(t.chain)}</span></td>${cell('Shows',`${g.shows}${g.unknown?`<span class="location">${g.unknown} unresolved</span>`:''}`,'numeric')}${cell('Booked / seats',`${num(g.booked)} / ${num(g.capacity||null)}`,'numeric')}${cell('Occupancy',`${pct(g.occupancy)}${meter(g.occupancy)}`,'numeric')}${cell('Est. gross',`<span class="money" title="${esc(exactDollars(g.grossCents))}">${dollars(g.grossCents)}</span>${g.unpriced?'<span class="location">Partly priced</span>':''}`,'numeric')}</tr>`;}).join('')}</tbody></table></div>`;}
+function formatTable(rows){const groups=formatGroups(rows);return `<div class="scroll"><table class="rtable"><thead><tr><th>Format</th><th class="numeric">Shows</th><th class="numeric">Booked</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map(g=>`<tr><td class="primary">${formatChip(g.name)}</td>${cell('Shows',num(g.shows),'numeric')}${cell('Booked',`${num(g.booked)}${g.unknown?`<span class="location">${g.unknown} unresolved</span>`:''}`,'numeric')}${cell('Occupancy',pct(g.occupancy),'numeric')}${cell('Est. gross',`<span class="money">${dollars(g.grossCents)}</span>${g.unpriced?'<span class="location">Partly priced</span>':''}`,'numeric')}</tr>`).join('')}</tbody></table></div>`;}
+function suggestionList(){const list=active.blockedSuggestions??[];if(!list.length)return '';return `<section class="panel"><div class="panel-head"><h2>Possible blocked seats</h2><span class="note">Not applied. Seats reserved in every show on one screen.</span></div><div class="scroll"><table class="rtable"><thead><tr><th>Theatre</th><th>Screen</th><th class="numeric">Shows</th><th>Seats</th></tr></thead><tbody>${list.map(x=>`<tr><td class="primary"><b>${esc(x.theater)}</b><span class="location">${esc(x.theaterId)}</span></td>${cell('Screen',esc(x.screen))}${cell('Shows',x.shows,'numeric')}${cell('Seats',esc(x.seats.join(', ')))}</tr>`).join('')}</tbody></table></div><p class="growth-note">Check these on Fandango, then add real blocked seats to data/blocked-seats.json.</p></section>`;}
+function warningList(rows){const groups=warningGroups(rows);return `<section class="panel"><div class="panel-head"><h2>Shows to check</h2><span class="note">${groups.length} theatres, ${groups.reduce((n,g)=>n+g.issues.length,0)} shows</span></div>${groups.length?`<div class="scroll"><table class="rtable"><thead><tr><th>Theatre</th><th>Show</th><th>What to check</th></tr></thead><tbody>${groups.map(g=>`<tr><td class="primary"><button class="link theatre-name" data-theatre="${esc(g.theater.id)}">${esc(g.theater.name)}</button><span class="location">${esc(g.theater.city)}, ${esc(g.theater.state)}</span></td>${cell('Shows',g.issues.map(i=>`<span class="location">${esc(localTime(i.show.localDateTime))}, ${esc(i.show.localDateTime.slice(5,10))}</span>`).join(''))}${cell('What to check',g.issues.map(i=>`<span class="location"><b>${esc(localTime(i.show.localDateTime))}</b> ${esc((STATUS[i.status]??[i.status])[0])}${i.reason?`: ${esc(reasonText(i.reason))}`:''}${i.unpriced?', price unknown':''}${i.unmappedCapacity?`, ${i.unmappedCapacity} seats not drawn`:''}</span>`).join(''))}</tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing to check in the current filters.</p>'}</section>`;}
+function showTable(rows,{theatre=true}={}){return `<table class="rtable"><thead><tr><th>Show</th>${theatre?'<th>Theatre</th>':''}<th>Format</th><th class="numeric">Booked / seats</th><th class="numeric">Est. gross</th><th>Status</th></tr></thead><tbody>${rows.map(({theater:t,show:s,record:r})=>`<tr><td class="primary">${s.bookingUrl?`<a class="showtime" href="${esc(s.bookingUrl)}" target="_blank" rel="noopener noreferrer" title="Open this show on Fandango">${localTime(s.localDateTime)}</a>`:`<span class="showtime">${localTime(s.localDateTime)}</span>`}<span class="location">${esc(new Date(s.localDateTime.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}))}</span></td>${theatre?cell('Theatre',`<b>${esc(t.name)}</b><span class="location">${esc(t.city)}, ${esc(t.state)}</span>`):''}${cell('Format',`${formatChip(s.format)}${r?.screen?`<span class="screen">Screen ${esc(r.screen)}</span>`:''}`)}${cell('Booked / seats',`${num(r?.booked)} / ${num(r?.capacity)}${r?.capacity?meter(100*r.booked/r.capacity):''}${r?.blockedRemoved?`<span class="location" title="${esc(r.blockedSeats.join(', '))}">${r.blockedRemoved} blocked removed, raw ${num(r.bookedRaw)}</span>`:''}`,'numeric')}${cell('Est. gross',`<span class="money" title="${esc(exactDollars(r?.grossCents))}">${dollars(r?.grossCents)}</span>`,'numeric')}${cell('Status',`${badge(r)}${r?.reason?`<span class="location">${esc(reasonText(r.reason))}</span>`:''}${r?.warnings?.length?`<details class="map-note"><summary>Source note</summary><p>${esc(r.warnings.join('; '))}</p></details>`:''}`)}</tr>`).join('')}</tbody></table>`;}
+function pagination(total){const size=pageSize(),max=Math.max(1,Math.ceil(total/size));if(total<=size)return '';return `<div class="pagination"><span>${page*size+1}–${Math.min(total,(page+1)*size)} of ${num(total)}</span><div class="toolbar"><button class="button" data-page="prev" ${page===0?'disabled':''}>Previous</button><button class="button" data-page="next" ${page+1>=max?'disabled':''}>Next</button></div></div>`;}
 const signed=n=>n===null||n===undefined?'Unknown':(n>0?'+':n<0?'−':'±')+Math.abs(n).toLocaleString('en-US');
 const signedDollars=c=>c===null||c===undefined?'Unknown':(c>0?'+':c<0?'−':'±')+dollars(Math.abs(c));
 const changeClass=n=>n>0?'change-up':n<0?'change-down':'';
@@ -601,7 +925,7 @@ async function loadComparison(option){
   if(request===compareRequest){compareLoadingKey=null;if(tab==='growth')render();}
 }
 function growthView(){
-  const panel=body=>`<section class="panel growth"><div class="panel-head"><h2>Sales growth.</h2><span class="note">Change since an earlier scan of the same movie, date and scope</span></div>${body}</section>`;
+  const panel=body=>`<section class="panel growth"><div class="panel-head"><h2>Sales growth</h2><span class="note">Change since an earlier scan of the same movie, date and scope</span></div>${body}</section>`;
   if(active.mode!=='seats')return panel('<p>Sales growth needs seat counts. This report is showtimes only.</p>');
   if(active.demo)return panel('<p>The fictional demo has no earlier scans. Open a real report to see sales growth.</p>');
   const options=compareOptions();
@@ -617,40 +941,42 @@ function growthView(){
   const g=salesGrowth(visibleRows,previous),t=g.total,size=pageSize();
   page=Math.min(page,Math.max(0,Math.ceil(g.theatres.length/size)-1));
   const cards=[['Booked / held change',signed(t.bookedChange),`${num(t.bookedBefore)} → ${num(t.bookedNow)} on ${num(t.shows)} shows compared`,true],['Est. gross change',signedDollars(t.grossChange),t.unpriced?`${t.unpriced} compared show(s) without prices left out`:'Listed base prices · USD'],['Time between scans',duration(Date.parse(active.checkedAt)-Date.parse(g.previousCheckedAt)),`Earlier scan ${clock(g.previousCheckedAt,'America/Chicago')} CT`],['Shows not compared',num(g.newShows+g.removedShows+g.notComparable),`${g.newShows} new · ${g.removedShows} no longer listed · ${g.notComparable} unknown in a scan`]];
-  const row=(x,label)=>`<td class="numeric">${num(x.shows)}</td><td class="numeric">${num(x.bookedBefore)}</td><td class="numeric">${num(x.bookedNow)}</td><td class="numeric ${changeClass(x.bookedChange)}"><b>${signed(x.bookedChange)}</b></td><td class="numeric ${changeClass(x.grossChange)}">${signedDollars(x.grossChange)}${x.unpriced?'<span class="location">Partial pricing</span>':''}</td>`;
+  const row=x=>`${cell('Shows compared',num(x.shows),'numeric')}${cell('Earlier',num(x.bookedBefore),'numeric')}${cell('Now',num(x.bookedNow),'numeric')}${cell('Change',`<b>${signed(x.bookedChange)}</b>`,`numeric ${changeClass(x.bookedChange)}`)}${cell('Gross change',`${signedDollars(x.grossChange)}${x.unpriced?'<span class="location">Partly priced</span>':''}`,`numeric ${changeClass(x.grossChange)}`)}`;
   const head=first=>`<thead><tr>${first}<th class="numeric">Shows compared</th><th class="numeric">Earlier</th><th class="numeric">Now</th><th class="numeric">Change</th><th class="numeric">Gross change</th></tr></thead>`;
-  return panel(`${picker}<div class="metrics growth-metrics">${cards.map(([name,value,note,feature])=>`<div class="metric ${feature?'featured':''}"><small>${name}</small><b>${esc(value)}</b><p>${esc(note)}</p></div>`).join('')}</div>
+  return panel(`${picker}<div class="metrics growth-metrics">${cards.map(([name,value,note])=>`<div class="metric"><span class="metric-label">${name}</span><b>${esc(value)}</b><span class="metric-note">${esc(note)}</span></div>`).join('')}</div>
     <p class="growth-note">Only shows with seat counts in both scans are compared. New shows, shows no longer listed and unknown maps are left out of the change, so a missing map never looks like a sale or a drop. Booked/held includes temporary holds, so a small drop can happen when holds expire. Current filters apply.</p>
-    <h3>By format</h3><div class="scroll"><table>${head('<th>Format</th>')}<tbody>${g.formats.map(f=>`<tr><td><b>${esc(f.name)}</b></td>${row(f)}</tr>`).join('')}<tr><td><b>Total</b></td>${row(t)}</tr></tbody></table></div>
-    <h3>By theatre</h3><div class="scroll"><table>${head('<th>#</th><th>Theatre / location</th>')}<tbody>${g.theatres.slice(page*size,page*size+size).map((x,i)=>`<tr><td class="rank">${String(page*size+i+1).padStart(2,'0')}</td><td><button class="link theatre-name" data-theatre="${esc(x.theater.id)}">${esc(x.theater.name)}</button><span class="location">${esc(x.theater.city)}, ${esc(x.theater.state)} · ${esc(x.theater.chain)}</span></td>${row(x)}</tr>`).join('')}</tbody></table></div>${pagination(g.theatres.length)}`);
+    <h3>By format</h3><div class="scroll"><table class="rtable">${head('<th>Format</th>')}<tbody>${g.formats.map(f=>`<tr><td class="primary">${formatChip(f.name)}</td>${row(f)}</tr>`).join('')}<tr class="total-row"><td class="primary"><b>All formats</b></td>${row(t)}</tr></tbody></table></div>
+    <h3>By theatre</h3><div class="scroll"><table class="rtable">${head('<th>#</th><th>Theatre</th>')}<tbody>${g.theatres.slice(page*size,page*size+size).map((x,i)=>`<tr><td class="rank">${page*size+i+1}</td><td class="primary"><button class="link theatre-name" data-theatre="${esc(x.theater.id)}">${esc(x.theater.name)}</button><span class="location">${esc(x.theater.city)}, ${esc(x.theater.state)} · ${esc(x.theater.chain)}</span></td>${row(x)}</tr>`).join('')}</tbody></table></div>${pagination(g.theatres.length)}`);
 }
 function render(){if(!active)return;visibleRows=getRows();metrics(visibleRows);const groups=order(groupRows(visibleRows,r=>r.theater.id).map(g=>({...g,name:g.rows[0].theater.name})));const content=$('content');
   $('match-label').textContent=`${visibleRows.length.toLocaleString()} of ${makeRows(active).length.toLocaleString()} shows`;
+  $('clear-filters').hidden=!($('search').value||$('state').value||$('chain').value||$('sort').value!=='gross');
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
-  if(!visibleRows.length){content.innerHTML='<div class="panel blank">No shows match these filters. Clear the filters or import another report.</div>';return;}
+  if(!visibleRows.length){content.innerHTML='<div class="panel blank">No shows match these filters. Clear the filters to see every show.</div>';return;}
   if(tab==='overview'){
     const states=groupRows(visibleRows,r=>r.theater.state).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)),max=Math.max(1,...states.map(s=>s.grossCents??0));
     const chains=groupRows(visibleRows,r=>r.theater.chain).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1));
-content.innerHTML=`<div class="grid"><section class="panel"><div class="panel-head"><h2>Where the audience is.</h2><span class="note">Top 8 states / est. gross</span></div><div class="bars">${states.slice(0,8).map(s=>`<div class="bar-row"><b>${esc(s.name)}</b><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,(s.grossCents??0)/max*100)}%"></div></div><span class="bar-value">${dollars(s.grossCents)}</span></div>`).join('')}</div></section><section class="panel"><div class="panel-head"><h2>By cinema chain.</h2><span class="note">Weighted occupancy</span></div>${chains.map(c=>`<div class="chain-row"><b><span class="chain-mark">${esc(c.name[0])}</span>${esc(c.name)}</b><div class="align-right">${pct(c.occupancy)}<span class="tiny-label">${c.theaters} theatres · ${c.shows} shows</span></div><div class="align-right"><b>${dollars(c.grossCents)}</b><span class="tiny-label">${num(c.booked)} booked/held</span></div></div>`).join('')}</section></div><section class="panel ranking"><div class="panel-head"><h2>Format breakdown.</h2><span class="note">Show formats / current filters</span></div>${formatTable(visibleRows)}</section><section class="panel ranking"><div class="panel-head"><h2>Leading theatres.</h2><span class="note">Top 10 / current sort</span></div>${theatreTable(groups.slice(0,10),true)}</section>`;
+    content.innerHTML=`<div class="overview"><section class="panel"><div class="panel-head"><h2>Top theatres</h2><span class="note">${groups.length>10?`10 of ${groups.length}, `:''}sorted by ${esc($('sort').selectedOptions[0]?.textContent.toLowerCase()??'gross')}</span></div>${theatreTable(groups.slice(0,10),true)}${groups.length>10?'<div class="pagination"><span>Every theatre is under Theatres.</span><div class="toolbar"><button class="button" data-goto="theatres">See all theatres</button></div></div>':''}</section>
+      <div class="overview-side"><section class="panel"><div class="panel-head"><h2>States</h2><span class="note">Top 8 by estimated gross</span></div><div class="bars">${states.slice(0,8).map(s=>`<div class="bar-row"><b>${esc(s.name)}</b><div class="bar-track"><div class="bar-fill" style="width:${Math.max(0,(s.grossCents??0)/max*100)}%"></div></div><span class="bar-value">${dollars(s.grossCents)}</span></div>`).join('')}</div></section>
+      <section class="panel"><div class="panel-head"><h2>Chains</h2></div>${chains.map(c=>`<div class="chain-row"><b>${esc(c.name)}</b><span class="money">${dollars(c.grossCents)}</span><span class="tiny-label">${c.theaters} theatres, ${c.shows} shows</span><span class="tiny-label right">${num(c.booked)} booked, ${pct(c.occupancy)}</span></div>`).join('')}</section></div></div>
+      <section class="panel"><div class="panel-head"><h2>Formats</h2></div>${formatTable(visibleRows)}</section>`;
   }else if(tab==='growth'){content.innerHTML=growthView();
-  }else if(tab==='theatres'){const size=pageSize();page=Math.min(page,Math.max(0,Math.ceil(groups.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>The full theatre picture.</h2><span class="note">Click a theatre for every show</span></div>${theatreTable(groups.slice(page*size,page*size+size))}${pagination(groups.length)}</section>`;
-  }else if(tab==='shows'){const sort=$('sort').value,size=pageSize();const rows=[...visibleRows].sort((a,b)=>sort==='gross'?(b.record?.grossCents??-1)-(a.record?.grossCents??-1):sort==='booked'?(b.record?.booked??-1)-(a.record?.booked??-1):sort==='occupancy'?(b.record?.occupancy??-1)-(a.record?.occupancy??-1):`${a.theater[sort==='state'?'state':'name']} ${a.show.localDateTime}`.localeCompare(`${b.theater[sort==='state'?'state':'name']} ${b.show.localDateTime}`));page=Math.min(page,Math.max(0,Math.ceil(rows.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Every performance.</h2><span class="note">Showtimes are theatre-local</span></div><div class="scroll">${showTable(rows.slice(page*size,page*size+size))}</div>${pagination(rows.length)}</section>`;
-  }else if(tab==='states'){const states=groupRows(visibleRows,r=>r.theater.state).sort((a,b)=>a.name.localeCompare(b.name));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>State by state.</h2><span class="note">Alphabetical order</span></div><div class="scroll"><table><thead><tr><th>State</th><th class="numeric">Theatres</th><th class="numeric">Shows</th><th class="numeric">Booked / capacity</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${states.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td class="numeric">${s.theaters}</td><td class="numeric">${s.shows}</td><td class="numeric">${num(s.booked)} / ${num(s.capacity||null)}</td><td class="numeric">${pct(s.occupancy)}</td><td class="numeric">${dollars(s.grossCents)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  }else if(tab==='theatres'){const size=pageSize();page=Math.min(page,Math.max(0,Math.ceil(groups.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Theatres</h2><span class="note">Open a theatre to see every show</span></div>${theatreTable(groups.slice(page*size,page*size+size))}${pagination(groups.length)}</section>`;
+  }else if(tab==='shows'){const sort=$('sort').value,size=pageSize();const rows=[...visibleRows].sort((a,b)=>sort==='gross'?(b.record?.grossCents??-1)-(a.record?.grossCents??-1):sort==='booked'?(b.record?.booked??-1)-(a.record?.booked??-1):sort==='occupancy'?(b.record?.occupancy??-1)-(a.record?.occupancy??-1):`${a.theater[sort==='state'?'state':'name']} ${a.show.localDateTime}`.localeCompare(`${b.theater[sort==='state'?'state':'name']} ${b.show.localDateTime}`));page=Math.min(page,Math.max(0,Math.ceil(rows.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Shows</h2><span class="note">Times are local to each theatre. Tap a time to open the show on Fandango.</span></div><div class="scroll">${showTable(rows.slice(page*size,page*size+size))}</div>${pagination(rows.length)}</section>`;
+  }else if(tab==='states'){const states=groupRows(visibleRows,r=>r.theater.state).sort((a,b)=>a.name.localeCompare(b.name));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>States</h2><span class="note">Alphabetical</span></div><div class="scroll"><table class="rtable"><thead><tr><th>State</th><th class="numeric">Theatres</th><th class="numeric">Shows</th><th class="numeric">Booked / seats</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${states.map(s=>`<tr><td class="primary"><b>${esc(s.name||'Unspecified')}</b></td>${cell('Theatres',s.theaters,'numeric')}${cell('Shows',s.shows,'numeric')}${cell('Booked / seats',`${num(s.booked)} / ${num(s.capacity||null)}`,'numeric')}${cell('Occupancy',pct(s.occupancy),'numeric')}${cell('Est. gross',`<span class="money">${dollars(s.grossCents)}</span>`,'numeric')}</tr>`).join('')}</tbody></table></div></section>`;
   }else{
-    const c=active.coverage;
-    content.innerHTML=`<section class="panel data-details"><h2>Read the numbers with confidence.</h2><dl>
-    <dt>Scope and freshness</dt><dd>Movie ${esc(active.movieId)} / ${esc(active.date)} / ${esc(active.mode)}. Scope: ${esc(active.scope)}. ${Number(c.zipCount)||0} ZIPs; ${Number(c.queries)||0} configured queries. Sweep: ${c.complete===true?'complete':'not confirmed complete'}. Source report completed ${esc(clock(active.checkedAt,'America/Chicago'))}; individual shows can have earlier check times. Nationwide coverage is not guaranteed exhaustive.</dd>
-    <dt>R does not prove a sale</dt><dd>R positions can include reserved/held bookings and implicit blocked positions. When provider availability exactly matches the available map records, a valid provider capacity gap is reconciled: explicit non-sale positions are removed first, then the remaining gap is excluded from R. The result is a provider-reconciled estimate, not confirmed sales or identified blocked seat labels.</dd>
-    <dt>Reserved-count agreement is separate from geometry</dt><dd>When provider total minus provider available equals the map R count, the reserved/held estimate can be recovered even if geometry differs. Explicit O/X non-sale positions are never booked. Capacity remains a flagged provider estimate; available counts contain only observed A/H records. Missing map positions are not invented or assumed observed available. These cases are not used as verified sold-out capacity history.</dd>
-    <dt>Occupancy and unknown maps</dt><dd>Booked/held estimates divided by provider capacity, weighted across shows. Count-agreement capacity remains an estimate, not fully verified geometry. Wheelchair and companion positions remain included. If neither availability nor reserved counts can be reconciled, the show stays unknown and does not enter seat/gross totals.</dd>
-    <dt>Gross is an estimate</dt><dd>Listed adult/base prices, excluding fees, taxes, discounts, refunds and actual amounts paid. Implicit exclusions with multiple seating-area prices cannot be priced without exact seat identities, so gross remains unknown. Main money displays round up at 40 cents; CSV preserves cents.</dd>
-    <dt>Audit and legacy files</dt><dd>The current counting policy is applied when older files are imported. Provider-reconciled and sold-out history estimates stay labeled. The JSON retains raw evidence; corrected category-specific counts are not invented when excluded seat identities are unknown.</dd>
-    <dt>After-midnight performances</dt><dd>Returned next-day shows before 4 AM may belong to the selected cinema day. Actual dates remain visible beside showtimes. Query policy: ${esc(c.queryPolicy??'not specified')}.</dd>
-    <dt>Format breakdown</dt><dd>Uses show-specific source format evidence, not the theatre name. Explicit D-Box, 4DX, IMAX, Dolby Cinema, ScreenX, RPX and XD shows each get their own row; a show with two tags counts once, in that priority order (so combined XD/D-Box counts under D-Box and 4DX/ScreenX under 4DX). Dolby Atmos is sound only and does not make a show Dolby Cinema. Reports scanned before Dolby Cinema, ScreenX and 4DX rows existed keep those shows under Other PLF. Other premium groups are combined as Other PLF. The two older Jan 11/12 ZIPs use exact verified XD hashes; their remaining generic premium shows appear under Other PLF. Standalone 3D remains 3D.</dd>
-    <dt>Map only, drawn seats and rechecks</dt><dd>When Fandango sends no usable seat totals for a show, a self-consistent seat map is counted as drawn and labelled map-only (no provider cross-check). When Fandango's available count matches the drawn map exactly but its total also counts seats that are not drawn (all unavailable, not bookable online), the drawn seats are counted and labelled drawn-seats; the undrawn seats are listed as unmapped capacity, never as booked. When only the available counts differ slightly (wheelchair spaces marked O, undrawn seats) and Fandango's unavailable count covers every R seat, the R seats are counted and labelled availability-differs, with the most that could be booked noted. A rechecked report asked Fandango again only for its unresolved shows; recovered shows carry their own later check time.</dd>
-    <dt>Blocked seats</dt><dd>Some theatres keep a few seats reserved (R) in every show (broken, house or staff seats). Fandango does not mark them, so the owner keeps an audited list by theatre, screen and seat label. Listed seats are removed from booked/held and gross only when they are R in a show on that exact screen; the raw count stays visible. A listed seat that is free in a show is flagged for review.</dd>
-    <dt>Sales growth</dt><dd>Compares this report with an earlier completed scan of the same movie, show date, ZIP scope and mode. Only shows with seat counts in both scans enter the change; new shows, shows no longer listed and unknown maps are counted separately. Changes are in booked/held estimates, which include temporary holds, not confirmed ticket sales.</dd>
-    <dt>Report access</dt><dd>Hosted history reads completed public reports from this repository's data branch. Manual ZIP and JSON imports stay in this tab and never upload. ZIP imports read latest.json only and never execute bundled HTML. No third-party fonts, analytics or account access are used.</dd></dl></section>${suggestionList()}${warningList(visibleRows)}`;
+    const c=active.coverage,note=(title,text)=>`<details><summary>${title}</summary><p>${text}</p></details>`;
+    content.innerHTML=`${warningList(visibleRows)}${suggestionList()}<section class="panel"><div class="panel-head"><h2>How these numbers work</h2></div><div class="notes-list">
+    ${note('Scope and freshness',`Movie ${esc(active.movieId)}, ${esc(active.date)}, ${esc(active.mode)} scan, ${esc(active.scope)} scope. ${Number(c.zipCount)||0} ZIPs searched in ${Number(c.queries)||0} queries; sweep ${c.complete===true?'complete':'not confirmed complete'}. Scan completed ${esc(clock(active.checkedAt,'America/Chicago'))} CT${active.recheckedAt?`; unresolved shows rechecked ${esc(clock(active.recheckedAt,'America/Chicago'))} CT`:''}. Each show keeps its own check time. Coverage of every US theatre is not guaranteed.`)}
+    ${note('Booked/held is not confirmed sales','Seats marked reserved (R) on public seat maps include paid bookings and temporary holds. When Fandango’s own totals show some R positions are not sellable seats, those are removed first and the show is labelled reconciled.')}
+    ${note('Gross is an estimate','Listed adult/base prices, excluding fees, taxes, discounts and refunds. Shows with mixed prices and unidentified exclusions stay unpriced rather than guessed. Large figures round up at 40 cents; the CSV keeps cents.')}
+    ${note('Status labels','<b>Verified</b>: Fandango and the seat map agree. <b>Reconciled</b> and <b>Count agreement</b>: Fandango’s totals explain the difference. <b>Map only</b>: Fandango sent no totals, so the map is counted as drawn. <b>Drawn seats</b>: Fandango also counts seats not drawn on the map, all unavailable; only drawn seats count. <b>Availability differs</b>: R seats are clear, a few other seats are counted differently; the most possible booked is noted. <b>Unresolved</b>: left out of totals, never counted as zero.')}
+    ${note('Blocked seats','Some theatres keep a few seats reserved in every show (broken, house or staff seats). They are listed by theatre, screen and seat in the repository and removed from booked and gross only when reserved on that exact screen. The raw count stays visible.')}
+    ${note('Formats','Taken from each show’s own listing, not the theatre name. D-Box, 4DX, IMAX, Dolby Cinema, ScreenX, RPX and XD each get their own row; a show with two tags counts once in that order. Other premium shows are grouped as Other PLF.')}
+    ${note('After-midnight shows','Shows before 4 AM the next day count toward the selected day, as cinemas do. Their real dates stay visible.')}
+    ${note('Sales growth','Compares this report with an earlier scan of the same movie, date and scope, using only shows counted in both scans. New, removed and unresolved shows are listed separately.')}
+    ${note('Where the data comes from','Hosted reports are read from the repository’s public data branch. Imported files stay in this tab and are never uploaded. No analytics, accounts or third-party fonts.')}
+    </div></section>`;
   }
 }
 $('choose').onclick=()=>$('file').click();$('file').onchange=e=>importFiles(e.target.files);
@@ -675,7 +1001,7 @@ $('history-list').onclick=e=>{const button=e.target.closest('button');if(!button
 $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=0;render();});
-$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable(rows);$('detail').showModal();}});
+$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows`;$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
 $('content').addEventListener('change',e=>{if(e.target.id==='compare-with'){compareKey=e.target.value;compareError='';page=0;render();}});
 $('detail-close').onclick=()=>$('detail').close();$('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}});
 $('toggle-import').onclick=()=>{$('importer').hidden=!$('importer').hidden;$('toggle-import').setAttribute('aria-expanded',String(!$('importer').hidden));if(!$('importer').hidden)$('choose').focus();};
@@ -687,9 +1013,11 @@ $('download-report').onclick=async()=>{
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode report image')),'image/jpeg',.96));
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${report.demo?'demo-':''}${showsHeading(report.date).toLowerCase().replaceAll(' ','-')}-${report.date.slice(0,4)}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     message(`Downloaded ${report.demo?'fictional demo ':''}JPEG report for ${rows.length} filtered shows.`);
-  }catch(e){message(e.message,true);}finally{exporting=false;button.disabled=!active;button.textContent='Download Report';button.removeAttribute('aria-busy');}
+  }catch(e){message(e.message,true);}finally{exporting=false;button.disabled=!active;button.textContent='Download report';button.removeAttribute('aria-busy');}
 };
 try{const initial=JSON.parse($('initial-data').textContent);if(initial)addReport(JSON.stringify(initial),'your supplied report');}catch(e){message(e.message,true);}
 if(HOSTED_VIEWER){$('history').hidden=false;$('refresh-history').hidden=false;renderHistory();refreshHistory(true);}
 
-})();</script></body></html>
+})();</script>
+</body>
+</html>

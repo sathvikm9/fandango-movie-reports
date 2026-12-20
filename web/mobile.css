@@ -3,14 +3,25 @@
   .span-8,.span-7{grid-column:span 12}
   .span-4,.span-5{grid-column:span 6}
 }
+@media (max-width:1600px) and (min-width:761px){
+  .tab svg{display:none}
+  .tab{padding:0 12px}
+}
+@media (max-width:1560px){
+  .hero{grid-template-columns:minmax(0,1fr) auto}
+  .hero .metrics{grid-column:1/-1;grid-row:2;justify-self:start}
+}
 @media (max-width:1100px){
-  .hero{grid-template-columns:1fr;gap:22px}
+  .hero{grid-template-columns:1fr;gap:18px}
+  .hero .metrics{grid-row:auto}
   .ticket{min-width:0;width:100%;max-width:560px}
-  .filters{justify-content:flex-start;flex-basis:100%}
+  .filters{justify-content:flex-start;flex:1 1 100%;flex-wrap:wrap}
 }
 @media (max-width:900px){
   .span-4,.span-5,.span-6{grid-column:span 12}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero .metrics{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));justify-self:stretch}
+  .metric{min-width:0}
+  .metric-note{white-space:normal}
   .metric:nth-child(3){border-left:0}
   .metric:nth-child(n+3){border-top:1px solid var(--line)}
 }
@@ -31,7 +42,8 @@
   .ticket-foot{margin:16px -22px 0;padding:12px 22px 0}
   .headline-gross>b{font-size:clamp(40px,12vw,56px)}
   .metric{padding:16px}
-  .metric b{font-size:26px}
+  .metric b{font-size:24px}
+  .metric{padding:14px 16px}
   .viewbar{top:0;margin:16px -16px 0;padding:10px 16px;gap:10px}
   .tabs{width:100%;border-radius:14px}
   .tab{padding:0 12px}

@@ -178,10 +178,11 @@ function render(){if(!active)return;visibleRows=getRows();metrics(visibleRows);c
   if(tab==='overview'){
     const chains=groupRows(visibleRows,r=>r.theater.chain).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1));
     content.innerHTML=`<div class="grid">
-      <section class="panel span-8"><div class="panel-head"><h2>Top theatres</h2><span class="note">${groups.length>10?`10 of ${groups.length}, `:''}sorted by ${esc($('sort').selectedOptions[0]?.textContent.toLowerCase()??'gross')}</span></div>${theatreTable(groups.slice(0,10),true)}${groups.length>10?'<div class="pagination"><span>Every theatre is under Theatres.</span><div class="toolbar"><button class="button" data-goto="theatres">See all theatres</button></div></div>':''}</section>
+      <div class="stack span-8"><section class="panel"><div class="panel-head"><h2>Top theatres</h2><span class="note">${groups.length>10?`10 of ${groups.length}, `:''}sorted by ${esc($('sort').selectedOptions[0]?.textContent.toLowerCase()??'gross')}</span></div>${theatreTable(groups.slice(0,10),true)}${groups.length>10?'<div class="pagination"><span>Every theatre is under Theatres.</span><div class="toolbar"><button class="button" data-goto="theatres">See all theatres</button></div></div>':''}</section>
+      <section class="panel"><div class="panel-head"><h2>Formats</h2><span class="note">Share of estimated gross</span></div>${formatShare(visibleRows)}${formatTable(visibleRows)}</section></div>
       <div class="stack span-4"><section class="panel"><div class="panel-head"><h2>Top states</h2><span class="note">By estimated gross</span></div>${topStates(visibleRows)}</section>
       <section class="panel"><div class="panel-head"><h2>Chains</h2></div>${chains.map(c=>`<div class="chain-row"><b>${esc(c.name)}</b><span class="money">${dollars(c.grossCents)}</span><span class="tiny-label">${c.theaters} theatres, ${c.shows} shows</span><span class="tiny-label right">${num(c.booked)} tickets, ${pct(c.occupancy)}</span></div>`).join('')}</section></div>
-      <section class="panel span-12"><div class="panel-head"><h2>Formats</h2><span class="note">Share of estimated gross</span></div>${formatShare(visibleRows)}${formatTable(visibleRows)}</section>
+
     </div>`;
   }else if(tab==='growth'){content.innerHTML=growthView();
   }else if(tab==='theatres'){const size=pageSize();page=Math.min(page,Math.max(0,Math.ceil(groups.length/size)-1));content.innerHTML=`<section class="panel"><div class="panel-head"><h2>Theatres</h2><span class="note">Open a theatre to see every show</span></div>${theatreTable(groups.slice(page*size,page*size+size))}${pagination(groups.length)}</section>`;

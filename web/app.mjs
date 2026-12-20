@@ -237,7 +237,15 @@ $('metrics').addEventListener('click',e=>{if(!e.target.closest('[data-unresolved
   const reasons=new Map();for(const r of rows){const k=reasonText(r.record?.reason??'not-requested');reasons.set(k,(reasons.get(k)??0)+1);}
   $('detail-title').textContent=`${rows.length} unresolved show${rows.length===1?'':'s'}`;$('detail-meta').textContent=`Left out of booked, occupancy and gross. ${[...reasons].map(([k,n])=>`${n} ${k.toLowerCase()}`).join(' · ')}`;
   $('detail-content').innerHTML=`<table class="rtable"><thead><tr><th>Show and theatre</th><th>Chain</th><th>Format</th><th>Why it is unresolved</th></tr></thead><tbody>${rows.map(({theater:t,show:x,record:r})=>`<tr><td class="primary">${x.bookingUrl?`<a class="showtime" href="${esc(x.bookingUrl)}" target="_blank" rel="noopener noreferrer" title="Open this show on Fandango">${localTime(x.localDateTime)}</a>`:`<span class="showtime">${localTime(x.localDateTime)}</span>`}<span class="location">${esc(t.name)}, ${esc(t.city)}, ${esc(t.state)}</span></td>${cell('Chain',`<b>${esc(t.chain)}</b><span class="location">Theatre ID ${esc(t.id)}</span>`)}${cell('Format',`${formatChip(x.format)}${r?.screen?`<span class="screen">Screen ${esc(r.screen)}</span>`:''}`)}${cell('Why it is unresolved',`<span class="badge bad">${esc(reasonText(r?.reason??'not-requested'))}</span>`)}</tr>`).join('')}</tbody></table>`;$('detail').showModal();});
-$('detail-close').onclick=()=>$('detail').close();$('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}});
+$('detail-close').onclick=()=>$('detail').close();
+// Whole-row clicks: a show row opens that show on Fandango in a new tab; a theatre row opens its show list.
+// Clicks on the row's own links, buttons and notes keep their usual behaviour.
+document.addEventListener('click',e=>{
+  const row=e.target.closest('tbody tr');if(!row||e.target.closest('a,button,summary,details,input,select,label,textarea'))return;
+  if(getSelection()?.toString())return;
+  const show=row.querySelector('a.showtime'),theatre=row.querySelector('button.theatre-name');
+  if(show)window.open(show.href,'_blank','noopener,noreferrer');else if(theatre)theatre.click();
+});$('detail').addEventListener('click',e=>{if(e.target===$('detail')){const r=$('detail').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('detail').close();}});
 $('toggle-import').onclick=()=>{$('importer').hidden=!$('importer').hidden;$('toggle-import').setAttribute('aria-expanded',String(!$('importer').hidden));if(!$('importer').hidden)$('choose').focus();};
 const DOWNLOAD_LABEL=$('download-report').innerHTML;
 $('download-report').onclick=async()=>{

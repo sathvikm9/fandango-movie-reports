@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jOBpBQddUehPVQ/Sj9Wrc5nDfkiy5dpDDzitMes+RV4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EtRWXYCvcZWYJLai2wivCMmJb6xe8KaBTigSeipYVrI='; style-src 'unsafe-inline'; img-src data: blob: https://image.tmdb.org; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
 <style>/* USA BOXOFFICE report viewer. Light, full-width app shell: a navigation rail, a hero where the movie
    title and a ticket-stub gross lead, a quiet figure band, then a twelve-column grid of panels.
    One bold element (the ticket); everything else is white surfaces, hairlines and tabular figures.
@@ -479,7 +479,7 @@ dialog.sheet::backdrop{background:#0c101b66;backdrop-filter:blur(4px)}
   </section>
 </main>
 <footer class="site-footer">
-  <p><b>USA BOXOFFICE</b> is an independent report viewer, not affiliated with Fandango. Booked/held and gross are estimates from public seat maps.</p>
+  <p><b>USA BOXOFFICE</b> is an independent report viewer, not affiliated with Fandango. Booked/held and gross are estimates from public seat maps. Movie posters in downloaded reports come from TMDB; this site uses TMDB images but is not endorsed or certified by TMDB.</p>
   <p class="footer-meta"><span id="policy-version"></span><span id="site-version">Standalone viewer</span></p>
 </footer>
 </div>
@@ -853,12 +853,12 @@ function reportTime(value,zone){
   const parts=new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).formatToParts(new Date(value));
   const p=Object.fromEntries(parts.map(p=>[p.type,p.value]));return `${p.month} ${ordinal(p.day)}, ${p.year} ${p.hour}:${p.minute}${p.dayPeriod.toLowerCase()} ${zone==='Asia/Kolkata'?'IST':p.timeZoneName}`;
 }
-function imageModel(rows,date,checkedAt,{demo=false}={}){
+function imageModel(rows,date,checkedAt,{demo=false,poster=null}={}){
   const states=groupRows(rows,r=>r.theater.state||'Unknown').sort((a,b)=>a.name.localeCompare(b.name));
   const theaters=groupRows(rows,r=>r.theater.id).sort((a,b)=>(b.grossCents??-1)-(a.grossCents??-1)||a.rows[0].theater.name.localeCompare(b.rows[0].theater.name)).slice(0,20);
   const chainOrder=['Regal','Cinemark','AMC','Independent/Others'];
   const chains=groupRows(rows,r=>r.theater.chain).sort((a,b)=>chainOrder.indexOf(a.name)-chainOrder.indexOf(b.name));
-  return {demo,title:showsHeading(date),central:reportTime(checkedAt,'America/Chicago'),ist:reportTime(checkedAt,'Asia/Kolkata'),summary:summarize(rows),states,theaters,chains,formats:formatGroups(rows)};
+  return {demo,poster,title:showsHeading(date),central:reportTime(checkedAt,'America/Chicago'),ist:reportTime(checkedAt,'Asia/Kolkata'),summary:summarize(rows),states,theaters,chains,formats:formatGroups(rows)};
 }
 function drawReportImage(model){
   if(model.states.length>100)throw Error('Too many state groups for one image. Narrow your filters.');
@@ -885,11 +885,14 @@ function drawReportImage(model){
   const number=n=>n===null||n===undefined?'Unknown':n.toLocaleString('en-US');
   const percent=n=>n===null||n===undefined?'Unknown':n.toFixed(1)+'%';
   function section(title,x,y,w){text(title,x,y,{size:30,bold:true});line(x,y+28,w);rect(x,y+27,72,4,colors.red);}
-  text(model.title,P,61,{size:36,bold:true,color:colors.red});
-  text('Data at '+model.central,RIGHT,36,{size:27,align:'right',bold:true});text(model.ist,RIGHT,77,{size:27,align:'right'});line(P,110,W-2*P);
+  // With a poster, it takes the place of the "Jan 12th shows" heading: 2:3 artwork beside the header and figure cards.
+  const PH=303-24,PW=Math.round(PH*2/3),X0=model.poster?P+PW+36:P;
+  if(model.poster){ctx.save();ctx.fillStyle='#e6e8ea';ctx.fillRect(P,24,PW,PH);const img=model.poster,s=Math.max(PW/img.naturalWidth,PH/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;ctx.beginPath();ctx.rect(P,24,PW,PH);ctx.clip();ctx.drawImage(img,P+(PW-dw)/2,24+(PH-dh)/2,dw,dh);ctx.restore();ctx.strokeStyle='#c9ced1';ctx.lineWidth=2;ctx.strokeRect(P+1,25,PW-2,PH-2);}
+  else text(model.title,P,61,{size:36,bold:true,color:colors.red});
+  text('Data at '+model.central,RIGHT,36,{size:27,align:'right',bold:true});text(model.ist,RIGHT,77,{size:27,align:'right'});line(X0,110,RIGHT-X0);
   const cards=[['EST. TOTAL GROSS',dollars(model.summary.grossCents),'#fce8eb',colors.red],['BOOKED / HELD',number(model.summary.booked),'#fff0c8',colors.ink],['TOTAL OCCUPANCY',percent(model.summary.occupancy),'#f4f5f6',colors.ink],['THEATRES & SHOWS',`${number(model.summary.theaters)} / ${number(model.summary.shows)}`,'#f4f5f6',colors.ink]];
-  const cardW=(W-2*P-3*18)/4;
-  cards.forEach(([label,value,bg,color],i)=>{const x=P+i*(cardW+18);rect(x,143,cardW,160,bg);if(i<2)rect(x+20,143,cardW-40,5,i===0?colors.red:colors.gold);text(label,x+24,180,{size:24,bold:true});text(value,x+24,249,{size:62,bold:true,color,max:cardW-45});});
+  const cardW=(RIGHT-X0-3*18)/4;
+  cards.forEach(([label,value,bg,color],i)=>{const x=X0+i*(cardW+18);rect(x,143,cardW,160,bg);if(i<2)rect(x+20,143,cardW-40,5,i===0?colors.red:colors.gold);text(label,x+24,180,{size:24,bold:true});text(value,x+24,249,{size:62,bold:true,color,max:cardW-45});});
   section('STATE BREAKDOWN',P,start,L);section(`TOP ${model.theaters.length} GROSSING THEATRES`,RX,start,R);
   const stateX=[P+20,P+235,P+335,P+505,P+685,P+L-20];
   rect(P,start+50,L,43,colors.stripe);
@@ -911,10 +914,28 @@ function drawReportImage(model){
   ['FORMAT','SHOWS','BOOKED','OCC.','EST. GROSS'].forEach((h,i)=>text(h,formatX[i],fy+72,{size:20,bold:true,align:i?'right':'left'}));
   let frow=fy+93;
   model.formats.forEach((f,i)=>{const h=formatHeights[i],label=lines(f.name,360,25,2);if(i%2)rect(RX,frow,R,h,colors.stripe);label.forEach((v,j)=>text(v,formatX[0],frow+(label.length===1?h/2:19+j*27),{size:25,bold:true}));[f.shows,number(f.booked),percent(f.occupancy),dollars(f.grossCents)].forEach((v,k)=>text(v,formatX[k+1],frow+h/2,{size:27,align:'right',bold:k===3}));frow+=h;});
-  const notes=`${model.demo?'DEMO - FICTIONAL THEATRES AND DATA. ':''}Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
+  const notes=`${model.demo?'DEMO - FICTIONAL THEATRES AND DATA. ':''}${model.poster?'Poster: TMDB. ':''}Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
   const coverage=`${model.summary.unknown} unresolved shows excluded; ${model.summary.unpriced} known maps without pricing. ${model.summary.unmappedCapacity} reported capacity positions absent from maps; not added to observed availability.`;
   line(P,H-75,W-2*P);text(notes,P,H-47,{size:19,color:'#62686d',max:W-2*P});text(coverage,P,H-20,{size:19,color:'#62686d',max:W-2*P});
   return canvas;
+}
+
+// Movie posters for the downloadable report, from TMDB (The Movie Database). Owner-maintained:
+// Fandango movie ID -> exact TMDB movie ID and poster path, matched by hand so a same-name film
+// never supplies the wrong poster. Images load from TMDB's own image server; a movie that is not
+// listed, or a poster that fails to load, keeps the plain "Jan 12th shows" heading.
+const POSTER_HOST='https://image.tmdb.org';
+const POSTERS={
+  '248728':{title:'Kaaka',tmdbId:1533741,path:'/mqwifEnbEAAD134Noz6Eq0q1Rlx.jpg'},
+  '248907':{title:'January 12 Vidudala',tmdbId:1632665,path:'/m6QQ7RcgG0Hw8jyvBDFfVmIx5Qd.jpg'},
+};
+const PATH=/^\/[A-Za-z0-9]{10,40}\.(jpg|png)$/;
+function posterUrl(movieId,size='w500'){const p=POSTERS[String(movieId)];return p&&PATH.test(p.path)?`${POSTER_HOST}/t/p/${size}${p.path}`:null;}
+// Loads the poster with CORS so the report canvas can still be saved as a JPEG. Never throws.
+function loadPoster(movieId,{timeoutMs=6000}={}){
+  const src=posterUrl(movieId);if(!src||typeof Image==='undefined')return Promise.resolve(null);
+  return new Promise(resolve=>{const img=new Image(),done=v=>{clearTimeout(timer);resolve(v);};const timer=setTimeout(()=>done(null),timeoutMs);
+    img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.onload=()=>done(img.naturalWidth&&img.naturalHeight?img:null);img.onerror=()=>done(null);img.src=src;});
 }
 
 function demoReport(){
@@ -1221,7 +1242,8 @@ $('download-report').onclick=async()=>{
   if(!active||exporting)return;exporting=true;const button=$('download-report'),report=active,rows=[...visibleRows];button.disabled=true;button.innerHTML='<span>Preparing…</span>';button.setAttribute('aria-busy','true');message('Preparing your report image on this device…');
   try{
     await document.fonts.ready;
-    const canvas=drawReportImage(imageModel(rows,report.date,report.checkedAt,{demo:report.demo}));
+    const poster=report.demo?null:await loadPoster(report.movieId);
+    const canvas=drawReportImage(imageModel(rows,report.date,report.checkedAt,{demo:report.demo,poster}));
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode report image')),'image/jpeg',.96));
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${report.demo?'demo-':''}${showsHeading(report.date).toLowerCase().replaceAll(' ','-')}-${report.date.slice(0,4)}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     message(`Downloaded ${report.demo?'fictional demo ':''}JPEG report for ${rows.length} filtered shows.`);

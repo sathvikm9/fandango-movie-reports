@@ -1,5 +1,6 @@
 import {atpCents,MAX_JSON,esc,dollars,exactDollars,validateReport,makeRows,summarize,groupRows,formatGroups,warningGroups,jsonFromZip,comparisonCandidates,salesGrowth} from './core.mjs';
 import {showsHeading,imageModel,drawReportImage} from './report-image.mjs';
+import {loadPoster} from './posters.mjs';
 import {demoReport} from './demo.mjs';
 import {COUNTING_VERSION} from '../src/seat-policy.mjs';
 const $=id=>document.getElementById(id),loaded=new Map(),historyEntries=new Map();let active=null,activeKey=null,tab='overview',page=0,visibleRows=[],busy=false,exporting=false,importCount=0,switchRequest=0;
@@ -290,7 +291,8 @@ $('download-report').onclick=async()=>{
   if(!active||exporting)return;exporting=true;const button=$('download-report'),report=active,rows=[...visibleRows];button.disabled=true;button.innerHTML='<span>Preparing…</span>';button.setAttribute('aria-busy','true');message('Preparing your report image on this device…');
   try{
     await document.fonts.ready;
-    const canvas=drawReportImage(imageModel(rows,report.date,report.checkedAt,{demo:report.demo}));
+    const poster=report.demo?null:await loadPoster(report.movieId);
+    const canvas=drawReportImage(imageModel(rows,report.date,report.checkedAt,{demo:report.demo,poster}));
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode report image')),'image/jpeg',.96));
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${report.demo?'demo-':''}${showsHeading(report.date).toLowerCase().replaceAll(' ','-')}-${report.date.slice(0,4)}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     message(`Downloaded ${report.demo?'fictional demo ':''}JPEG report for ${rows.length} filtered shows.`);

@@ -291,7 +291,7 @@ $('download-report').onclick=async()=>{
   if(!active||exporting)return;exporting=true;const button=$('download-report'),report=active,rows=[...visibleRows];button.disabled=true;button.innerHTML='<span>Preparing…</span>';button.setAttribute('aria-busy','true');message('Preparing your report image on this device…');
   try{
     await document.fonts.ready;
-    const poster=report.demo?null:await loadPoster(report.movieTitle);
+    const poster=report.demo?null:await loadPoster(report.movieId);
     const canvas=drawReportImage(imageModel(rows,report.date,report.checkedAt,{demo:report.demo,poster}));
     const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode report image')),'image/jpeg',.96));
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${report.demo?'demo-':''}${showsHeading(report.date).toLowerCase().replaceAll(' ','-')}-${report.date.slice(0,4)}.jpg`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

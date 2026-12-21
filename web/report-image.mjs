@@ -66,7 +66,7 @@ export function drawReportImage(model){
   ['FORMAT','SHOWS','BOOKED','OCC.','EST. GROSS'].forEach((h,i)=>text(h,formatX[i],fy+72,{size:20,bold:true,align:i?'right':'left'}));
   let frow=fy+93;
   model.formats.forEach((f,i)=>{const h=formatHeights[i],label=lines(f.name,360,25,2);if(i%2)rect(RX,frow,R,h,colors.stripe);label.forEach((v,j)=>text(v,formatX[0],frow+(label.length===1?h/2:19+j*27),{size:25,bold:true}));[f.shows,number(f.booked),percent(f.occupancy),dollars(f.grossCents)].forEach((v,k)=>text(v,formatX[k+1],frow+h/2,{size:27,align:'right',bold:k===3}));frow+=h;});
-  const notes=`${model.demo?'DEMO - FICTIONAL THEATRES AND DATA. ':''}${model.poster?'Poster: TMDB. ':''}Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
+  const notes=`${model.demo?'DEMO - FICTIONAL THEATRES AND DATA. ':''}Booked/held and gross are estimates. Current filters applied. ${model.summary.countAgreement} count-agreement map(s) retain capacity/availability warnings.`;
   const coverage=`${model.summary.unknown} unresolved shows excluded; ${model.summary.unpriced} known maps without pricing. ${model.summary.unmappedCapacity} reported capacity positions absent from maps; not added to observed availability.`;
   line(P,H-75,W-2*P);text(notes,P,H-47,{size:19,color:'#62686d',max:W-2*P});text(coverage,P,H-20,{size:19,color:'#62686d',max:W-2*P});
   return canvas;

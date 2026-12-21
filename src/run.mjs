@@ -11,6 +11,7 @@ import {rebuildHistoryIndex} from '../tools/rebuild-history-index.mjs';
 import {validateBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from './blocked-seats.mjs';
 import {validateSoldOutShows,applySoldOutShowsToReport} from './sold-out-shows.mjs';
 import {confirmScreenCapacity} from './screen-capacity.mjs';
+import {fetchPoster,PosterBlocked} from './poster.mjs';
 
 const config=parseInputs(process.env);
 const recalculateOnly=process.env.RECALCULATE_ONLY==='true';
@@ -37,12 +38,28 @@ function blockedSummary(data,summary){
 function persist(force=false){
   if(process.env.PUBLISH_DATA!=='true'||!force&&Date.now()-lastPublish<60000)return;
   if(!fs.existsSync(path.join(root,'.git')))throw Error('Publication requires the separate data branch checkout');
-  runGit(['add','movies','source-pause.json',...(fs.existsSync(path.join(root,'history-index.json'))?['history-index.json']:[])]);
+  runGit(['add','movies','source-pause.json',...['history-index.json','poster-pause.json'].filter(f=>fs.existsSync(path.join(root,f)))]);
   if(runGit(['status','--porcelain']).trim()){
     runGit(['-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m',`Report ${movieId} ${date}: checkpoint/publication`]);
     runGit(['push','origin','HEAD:data']);
   }
   lastPublish=Date.now();
+}
+// Poster: fetched once per movie (first completed run that lacks it, any mode) and kept in the data branch.
+async function ensurePoster(){
+  const dir=path.join(root,'movies',movieId),file=path.join(dir,'poster.jpg'),meta=path.join(dir,'poster.json'),pause=path.join(root,'poster-pause.json');
+  if(fs.existsSync(file))return;
+  const until=load(pause)?.until;if(until&&Date.parse(until)>Date.now()){console.log(`Poster fetching paused until ${until}`);return;}
+  const sourceUntil=load(pauseFile)?.until;if(sourceUntil&&Date.parse(sourceUntil)>Date.now())return;
+  try{
+    const poster=await fetchPoster(movieId);
+    fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(file+'.tmp',poster.bytes);fs.renameSync(file+'.tmp',file);
+    write(meta,{version:1,movieId,file:poster.file,source:poster.source,bytes:poster.bytes.length,fetchedAt:new Date().toISOString()});
+    console.log(`Saved Fandango poster ${poster.file} (${poster.bytes.length} bytes)`);
+  }catch(error){
+    if(error instanceof PosterBlocked)write(pause,{until:new Date(Date.now()+24*3600000).toISOString(),reason:error.message});
+    console.log(`No poster saved: ${error.message}`);
+  }
 }
 const pauseFile=path.join(root,'source-pause.json');
 if(!fs.existsSync(pauseFile))write(pauseFile,{until:null});
@@ -81,6 +98,7 @@ try{
     write(latestFile,data);
     fs.writeFileSync(path.join(directory,'report.html'),report.html);fs.writeFileSync(path.join(directory,'shows.csv'),report.csv);
     for(const file of ['latest.json','report.html','shows.csv'])fs.copyFileSync(path.join(directory,file),path.join(out,file));
+    await ensurePoster();
     console.log(JSON.stringify({complete:true,movieId,date,scope,recalculateOnly,mapRetries:data.coverage.mapRetries??0,recoveredMaps:data.coverage.recoveredMaps??0,finalMapRetries:data.coverage.finalMapRetries??0,finalRecoveredMaps:data.coverage.finalRecoveredMaps??0,summary:report.summary}));
     if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`## Movie ${movieId} / ${date}\n\nScope: ${scope}. Completed ${data.checkedAt}.${data.soldOutShows?.listed?` Owner-verified sold-out shows: ${data.soldOutShows.applied} applied${data.soldOutShows.liveKept?`, ${data.soldOutShows.liveKept} kept their live seat count`:''}.`:''}${recheckOnly?` Rechecked unresolved shows: ${data.coverage.recheck.attempted} asked again, ${data.coverage.recheck.recovered} recovered (general admission skipped).`:''}\n\n${report.summary.theaters} theatres / ${report.summary.shows} shows / ${report.summary.knownMaps} known maps / ${report.summary.unknownMaps??'not requested'} unknown maps. Second attempt: ${data.coverage.mapRetries??0} failed maps retried, ${data.coverage.recoveredMaps??0} recovered. Third attempt (general admission skipped): ${data.coverage.finalMapRetries??0} retried, ${data.coverage.finalRecoveredMaps??0} recovered. Theatre-system errors after a 2-minute wait: ${data.coverage.systemMapRetries??0} retried, ${data.coverage.systemRecoveredMaps??0} recovered${data.coverage.systemRetrySkipped?`, ${data.coverage.systemRetrySkipped} skipped for time (use recheck_unresolved)`:''}.\n\n${blockedSummary(data,report.summary)}Download the report artifact and open report.html. Source coverage is not guaranteed exhaustive; booked/held counts and gross are estimates.\n`);
   }else{

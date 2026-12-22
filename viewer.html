@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dzni6wdqS25U+irQEVDhbltG4Hc21jpSvvkyUf/YCBk='; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ztNcRkQgIW0ppQ8+ZlAUFFxiYhpHH0s7W6uM+wDu3rQ='; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
 <style>/* USA BOXOFFICE report viewer. Light, full-width app shell: a navigation rail, a hero where the movie
    title and a ticket-stub gross lead, a quiet figure band, then a twelve-column grid of panels.
    One bold element (the ticket); everything else is white surfaces, hairlines and tabular figures.
@@ -713,7 +713,18 @@ const xdHashes = {
   ]
 };
 const xdSets = new Map(Object.entries(xdHashes).map(([key, hashes]) => [key, new Set(hashes)]));
+// Owner-confirmed format corrections for exact shows that Fandango listed under the wrong format
+// at scan time. Regal Avenues (Jan 11 2027): listed as 4DX in the Dec 21 scan; Fandango now lists
+// these three shows under Standard (checked 2026-12-21).
+const formatCorrections = {
+  "248907:2027-01-11": {
+    "v2-191233d12ffe3094a27c65d7ea04ac552febf0d13367f5d529e6485adee56fa9": "Standard",
+    "v2-48b497d114e3165e3e4e951868d28728a3c7ee34f3db77b356529f253a1122aa": "Standard",
+    "v2-d6fac6ac183d7a7babe0fe5d3c410b6d456429aee3cd1e479155ea7b178d61ec": "Standard"
+  }
+};
 function legacyFormat(movieId, date, showId, format) {
+  const corrected=formatCorrections[`${movieId}:${date}`]?.[showId];if(corrected)return corrected;
   const label=String(format??'Standard').trim()||'Standard';
   if(label==='Premium Format'&&xdSets.get(`${movieId}:${date}`)?.has(showId))return 'XD';
   if(/^(?:Cinemark )?XD$/i.test(label))return 'XD';

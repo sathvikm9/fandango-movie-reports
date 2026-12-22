@@ -109,3 +109,10 @@ test('average ticket price uses only counted, priced shows with tickets', async 
   assert.equal(atpCents([rec(10,15000),rec(3,null),rec(0,0),rec(null,null,'unknown'),{record:null}]),1500);
   assert.equal(atpCents([rec(0,0)]),null);
 });
+
+test('owner format corrections apply only to the exact listed shows', async ()=>{
+  const {legacyFormat}=await import('../web/legacy-formats.mjs');
+  assert.equal(legacyFormat('248907','2027-01-11','v2-191233d12ffe3094a27c65d7ea04ac552febf0d13367f5d529e6485adee56fa9','4DX'),'Standard');
+  assert.equal(legacyFormat('248907','2027-01-11','v2-'+'0'.repeat(64),'4DX'),'4DX');
+  assert.equal(legacyFormat('248728','2027-01-12','v2-191233d12ffe3094a27c65d7ea04ac552febf0d13367f5d529e6485adee56fa9','4DX'),'4DX');
+});

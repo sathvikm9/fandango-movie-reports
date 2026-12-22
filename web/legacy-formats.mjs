@@ -91,7 +91,18 @@ const xdHashes = {
   ]
 };
 const xdSets = new Map(Object.entries(xdHashes).map(([key, hashes]) => [key, new Set(hashes)]));
+// Owner-confirmed format corrections for exact shows that Fandango listed under the wrong format
+// at scan time. Regal Avenues (Jan 11 2027): listed as 4DX in the Dec 21 scan; Fandango now lists
+// these three shows under Standard (checked 2026-12-21).
+const formatCorrections = {
+  "248907:2027-01-11": {
+    "v2-191233d12ffe3094a27c65d7ea04ac552febf0d13367f5d529e6485adee56fa9": "Standard",
+    "v2-48b497d114e3165e3e4e951868d28728a3c7ee34f3db77b356529f253a1122aa": "Standard",
+    "v2-d6fac6ac183d7a7babe0fe5d3c410b6d456429aee3cd1e479155ea7b178d61ec": "Standard"
+  }
+};
 export function legacyFormat(movieId, date, showId, format) {
+  const corrected=formatCorrections[`${movieId}:${date}`]?.[showId];if(corrected)return corrected;
   const label=String(format??'Standard').trim()||'Standard';
   if(label==='Premium Format'&&xdSets.get(`${movieId}:${date}`)?.has(showId))return 'XD';
   if(/^(?:Cinemark )?XD$/i.test(label))return 'XD';

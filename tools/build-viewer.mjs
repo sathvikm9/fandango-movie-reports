@@ -18,6 +18,6 @@ let data='null';if(input){data=JSON.stringify(JSON.parse(fs.readFileSync(input,'
 const hosted=process.env.VIEWER_HOSTED==='true';
 const script=`(()=>{\nconst HOSTED_VIEWER=${hosted};\n${policy}\n${history}\n${legacyFormats}\n${core}\n${reportImage}\n${posters}\n${demo}\n${app}\n})();`;
 const hash=createHash('sha256').update(script).digest('base64');
-const csp=`default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src ${hosted?'https://raw.githubusercontent.com':"'none'"}; base-uri 'none'; form-action 'none'; object-src 'none'`;
+const csp=`default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src ${hosted?'https://raw.githubusercontent.com https://api.github.com':"'none'"}; base-uri 'none'; form-action 'none'; object-src 'none'`;
 html=html.replace('/* PREMIUM_CSS */',()=>css).replace('/* CSP_POLICY */',()=>csp).replace('/* APP_CODE */',()=>script).replace('/* INITIAL_DATA */',()=>data);
 fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,html);console.log(output);

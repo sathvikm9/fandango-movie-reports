@@ -73,11 +73,19 @@ function hideReport(key){
   $('history-note').textContent=`${visibleHistoryCount()} visible completed scans. Hidden reports stay on GitHub.`;
   message(historyEntries.has(key)?'Hidden from this device only. The GitHub scan is unchanged. Use Restore hidden to bring it back.':'Imported report removed from this tab.');
 }
+// Re-check the scan list when the page comes back into view, at most every 2 minutes.
+let historyCheckedAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&HOSTED_VIEWER&&Date.now()-historyCheckedAt>120000)refreshHistory(false);});
 async function refreshHistory(autoOpen=false){
+  historyCheckedAt=Date.now();
   if(!HOSTED_VIEWER)return;
   $('refresh-history').disabled=true;$('history-note').textContent='Checking completed GitHub scans…';
   try{
-    const url=`https://raw.githubusercontent.com/${REPORT_REPOSITORY}/data/history-index.json?at=${Date.now()}`;
+    // The data branch's latest commit gives a fresh, uncached copy of the list (the branch URL is
+    // cached for up to 5 minutes, so a scan that just finished could be missing). Falls back to it.
+    let ref='data';
+    try{const head=await fetch(`https://api.github.com/repos/${REPORT_REPOSITORY}/commits/data`,{cache:'no-store',headers:{Accept:'application/vnd.github.sha'}});const sha=head.ok?(await head.text()).trim():'';if(/^[0-9a-f]{40}$/.test(sha))ref=sha;}catch{}
+    const url=`https://raw.githubusercontent.com/${REPORT_REPOSITORY}/${ref}/history-index.json${ref==='data'?`?at=${Date.now()}`:''}`;
     const response=await fetch(url,{cache:'no-store'});
     if(!response.ok)throw Error(`History request failed (HTTP ${response.status})`);
     const entries=validateHistoryIndex(await response.json());

@@ -261,6 +261,10 @@ a.showtime:hover{color:var(--red)}
 .notes-list details[open] summary::after{transform:rotate(45deg)}
 .notes-list p{padding:0 0 16px;color:var(--ink-2);max-width:86ch}
 .growth-note{margin-top:12px;color:var(--muted);font-size:13px}
+.action-cell{text-align:right;white-space:nowrap}
+.action-cell .badge{margin-right:6px}
+.confirm-seats{height:32px;padding:0 14px;font-size:13px;border-color:var(--red);color:var(--red-deep)}
+.confirm-seats:hover:not(:disabled){background:var(--red-soft);border-color:var(--red-deep)}
 .compare-field{max-width:360px;margin-bottom:18px}
 .growth-metrics{margin-bottom:8px;box-shadow:none;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));grid-auto-columns:auto}
 .growth-metrics .metric-note{white-space:normal}

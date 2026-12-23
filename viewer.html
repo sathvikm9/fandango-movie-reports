@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ztNcRkQgIW0ppQ8+ZlAUFFxiYhpHH0s7W6uM+wDu3rQ='; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Box office reports for every show: estimated gross, booked seats, theatres, formats and sales growth from completed Fandango scans. Imported files stay in your browser."><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0tcQGkI2MgEtxgOBiWSLy0/KcZ1W797NHrTgwxr28js='; style-src 'unsafe-inline'; img-src data: blob: https://raw.githubusercontent.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b3122e'/%3E%3Cpath d='M14 22h36v8a5 5 0 0 0 0 10v8H14v-8a5 5 0 0 0 0-10z' fill='%23ffffff'/%3E%3C/svg%3E"><title>USA BOXOFFICE · Show-by-show box office reports</title>
 <style>/* USA BOXOFFICE report viewer. Light, full-width app shell: a navigation rail, a hero where the movie
    title and a ticket-stub gross lead, a quiet figure band, then a twelve-column grid of panels.
    One bold element (the ticket); everything else is white surfaces, hairlines and tabular figures.
@@ -263,6 +263,10 @@ a.showtime:hover{color:var(--red)}
 .notes-list details[open] summary::after{transform:rotate(45deg)}
 .notes-list p{padding:0 0 16px;color:var(--ink-2);max-width:86ch}
 .growth-note{margin-top:12px;color:var(--muted);font-size:13px}
+.action-cell{text-align:right;white-space:nowrap}
+.action-cell .badge{margin-right:6px}
+.confirm-seats{height:32px;padding:0 14px;font-size:13px;border-color:var(--red);color:var(--red-deep)}
+.confirm-seats:hover:not(:disabled){background:var(--red-soft);border-color:var(--red-deep)}
 .compare-field{max-width:360px;margin-bottom:18px}
 .growth-metrics{margin-bottom:8px;box-shadow:none;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));grid-auto-columns:auto}
 .growth-metrics .metric-note{white-space:normal}
@@ -769,7 +773,7 @@ function validateReport(raw){
     if(r.status!=='unknown'&&(!integer(r.capacity)||!r.capacity||r.capacity>10000000||!integer(r.booked)||!integer(r.available)||r.booked+r.available>r.capacity||r.grossCents!==null&&(!integer(r.grossCents)||r.grossCents>10000000000)||r.currency!=='USD'))throw Error('Invalid seat counts or price');
     records.set(key,{status:r.status,checkedAt:r.checkedAt,capacity:r.status==='unknown'?null:r.capacity,booked:r.status==='unknown'?null:r.booked,available:r.status==='unknown'?null:r.available,grossCents:r.status==='unknown'?null:r.grossCents,occupancy:r.status==='unknown'?null:100*r.booked/r.capacity,unmappedCapacity:integer(r.unmappedCapacity)&&r.unmappedCapacity<10000000?r.unmappedCapacity:0,ownerVerified:r.status==='soldout-estimate'&&r.source==='owner-verified',screenConfirmedTime:r.status==='map-only'&&typeof r.screenConfirmedBy==='string'&&typeof r.screenConfirmedTime==='string'&&Number.isFinite(Date.parse(r.screenConfirmedTime))?r.screenConfirmedTime:null,screen:typeof r.screen==='string'&&/^[A-Za-z0-9 _-]{1,16}$/.test(r.screen)?r.screen:null,bookedRaw:r.status!=='unknown'&&integer(r.blockedSeatBase?.booked)&&r.blockedSeatBase.booked>=r.booked&&r.blockedSeatBase.booked<=r.capacity?r.blockedSeatBase.booked:r.status==='unknown'?null:r.booked,blockedRemoved:integer(r.blockedSeatsRemovedCount)&&r.status!=='unknown'?r.blockedSeatsRemovedCount:0,blockedSeats:Array.isArray(r.blockedSeatsRemoved)?r.blockedSeatsRemoved.filter(x=>typeof x==='string').slice(0,200).map(x=>x.slice(0,16)):[],reason:typeof r.reason==='string'?r.reason.slice(0,600):'',warnings:Array.isArray(r.warnings)?r.warnings.filter(w=>typeof w==='string').map(w=>w.slice(0,600)):[]});
   }
-  const blockedSuggestions=Array.isArray(raw.blockedSeatSuggestions)?raw.blockedSeatSuggestions.slice(0,500).filter(x=>typeof x?.theaterId==='string'&&typeof x.screen==='string'&&Array.isArray(x.seats)).map(x=>({theaterId:x.theaterId.slice(0,12),theater:String(x.theater??'').slice(0,200),screen:x.screen.slice(0,16),shows:Number.isSafeInteger(x.shows)?x.shows:0,seats:x.seats.filter(y=>typeof y==='string').slice(0,20).map(y=>y.slice(0,16))})):[];
+  const blockedSuggestions=Array.isArray(raw.blockedSeatSuggestions)?raw.blockedSeatSuggestions.slice(0,500).filter(x=>typeof x?.theaterId==='string'&&typeof x.screen==='string'&&Array.isArray(x.seats)).map(x=>({theaterId:x.theaterId.slice(0,12),theater:String(x.theater??'').slice(0,200),screen:x.screen.slice(0,16),shows:Number.isSafeInteger(x.shows)?x.shows:0,seats:x.seats.filter(y=>typeof y==='string').slice(0,20).map(y=>y.slice(0,16)),confirmed:x.confirmed===true})):[];
   return {blockedSuggestions,recheckedAt:rechecked,movieId:raw.movieId,movieTitle:typeof raw.movieTitle==='string'?raw.movieTitle.slice(0,80):'',date:raw.date,mode:raw.mode,demo:raw.demo===true,checkedAt:raw.checkedAt,startedAt:raw.startedAt,scope:String(raw.scope??''),coverage:raw.coverage??{},theaters,records,raw};
 }
 function makeRows(report){return report.theaters.flatMap(t=>t.shows.map(s=>({theater:t,show:s,record:report.records.get(t.id+':'+s.id)})));}
@@ -945,6 +949,140 @@ function loadPoster(movieId,{timeoutMs=6000}={}){
     img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.onload=()=>done(img.naturalWidth&&img.naturalHeight?img:null);img.onerror=()=>done(null);img.src=src;});
 }
 
+const {loadConfirmed,saveConfirmed,applyConfirmedSeats,confirmedKey}=(()=>{
+// Owner-maintained blocked-seats list: exact theatre + screen + seat labels that are R in every show
+// but are not real sales (broken, house or staff seats). Fandango gives no field for these, so the
+// owner audits each entry. Raw counts are always kept beside the adjusted ones.
+const THEATER=/^[a-z0-9]{3,12}$/,SCREEN=/^[A-Za-z0-9 _-]{1,16}$/,SEAT=/^[A-Za-z0-9 ._-]{1,16}$/;
+const MAP_STATUSES=['verified','provider-reconciled','count-agreement','map-only','drawn-seats','availability-differs'];
+const natural=n=>Number.isSafeInteger(n)&&n>=0;
+
+function validateBlockedSeats(list){
+  if(list?.version!==1||!Array.isArray(list.screens)||list.screens.length>5000)throw Error('blocked-seats.json must be {"version":1,"screens":[...]}');
+  const index=new Map();
+  for(const entry of list.screens){
+    const theaterId=typeof entry?.theaterId==='string'?entry.theaterId.trim().toLowerCase():'';
+    const screen=entry?.screen===undefined||entry?.screen===null?'':String(entry.screen).trim();
+    if(!THEATER.test(theaterId))throw Error(`blocked-seats.json: invalid theaterId ${JSON.stringify(entry?.theaterId)}`);
+    if(!SCREEN.test(screen))throw Error(`blocked-seats.json: invalid screen for ${theaterId}`);
+    if(!Array.isArray(entry.seats)||!entry.seats.length||entry.seats.length>200||entry.seats.some(seat=>typeof seat!=='string'||!SEAT.test(seat)))throw Error(`blocked-seats.json: ${theaterId} screen ${screen} needs 1-200 seat labels like "A6"`);
+    if(new Set(entry.seats).size!==entry.seats.length)throw Error(`blocked-seats.json: duplicate seat in ${theaterId} screen ${screen}`);
+    const key=`${theaterId}|${screen}`;
+    if(index.has(key))throw Error(`blocked-seats.json: ${theaterId} screen ${screen} is listed twice; put all its seats in one entry`);
+    index.set(key,{theaterId,screen,theater:typeof entry.theater==='string'?entry.theater.slice(0,120):'',seats:new Set(entry.seats)});
+  }
+  return index;
+}
+
+// Idempotent: always starts from the pre-list values, so re-running with an edited list is safe.
+function applyBlockedSeats(input,index){
+  const record={...input};
+  const base=record.blockedSeatBase;
+  if(base){record.booked=base.booked;record.grossCents=base.grossCents;record.occupancy=base.occupancy;record.warnings=base.warnings;}
+  for(const key of ['blockedSeatBase','blockedSeatsRemoved','blockedSeatsRemovedCount','blockedSeatsGrossCents','blockedSeatsNotReserved'])delete record[key];
+  const entry=typeof record.screen==='string'?index?.get(`${record.theaterId}|${record.screen}`):null;
+  if(!entry)return record;
+  const saved={booked:record.booked,grossCents:record.grossCents,occupancy:record.occupancy,warnings:record.warnings};
+  let removedSeats=[],removed=0,removedGross=null,notReserved=[];
+  if(record.status==='soldout-estimate'){
+    // Sold out: every sellable seat is taken, so each listed seat on this exact screen is one of them.
+    removedSeats=[...entry.seats];removed=Math.min(removedSeats.length,natural(record.booked)?record.booked:0);
+    removedGross=natural(record.priceCents)?removed*record.priceCents:null;
+  }else if(MAP_STATUSES.includes(record.status)&&Array.isArray(record.reservedSeats)){
+    const reservedIds=new Set(record.reservedSeats.map(seat=>seat[0]));
+    const listed=record.reservedSeats.filter(seat=>entry.seats.has(seat[0]));
+    notReserved=[...entry.seats].filter(id=>!reservedIds.has(id));
+    removedSeats=listed.map(seat=>seat[0]);
+    // Provider reconciliation may already have removed some unidentified R positions; never remove twice.
+    removed=record.status==='provider-reconciled'?Math.max(0,listed.length-(record.excludedReservedPositions??0)):listed.length;
+    removed=Math.min(removed,natural(record.booked)?record.booked:0);
+    const prices=listed.map(seat=>seat[1]);
+    if(removed===listed.length)removedGross=prices.every(natural)?prices.reduce((a,b)=>a+b,0):null;
+    else removedGross=prices.length&&prices.every(p=>natural(p)&&p===prices[0])?removed*prices[0]:null;
+  }else return record;
+  if(!removedSeats.length&&!notReserved.length)return record;
+  const booked=record.booked-removed;
+  // When every reserved seat was a listed blocked seat, nothing is left to sell: gross is $0 even if
+  // those blocked seats carried no price on the map (they usually don't, as they are not for sale).
+  const grossCents=removed>0&&booked===0?0:record.grossCents===null||record.grossCents===undefined?record.grossCents:removed===0?record.grossCents:removedGross===null?null:Math.max(0,record.grossCents-removedGross);
+  const warnings=[...(Array.isArray(record.warnings)?record.warnings:[])];
+  if(notReserved.length)warnings.push(`Blocked-seats list: ${notReserved.join(', ')} on screen ${entry.screen} not reserved in this show (available, not for sale, or no longer in the map); check whether they should stay on the list`);
+  return {...record,booked,grossCents,occupancy:natural(record.capacity)&&record.capacity?booked/record.capacity*100:record.occupancy,warnings,
+    blockedSeatBase:saved,blockedSeatsRemoved:removedSeats,blockedSeatsRemovedCount:removed,blockedSeatsGrossCents:removed?removedGross:0,blockedSeatsNotReserved:notReserved};
+}
+
+function applyBlockedSeatsToReport(data,index){
+  const records=data.records.map(record=>applyBlockedSeats(record,index));
+  return {...data,records,blockedSeats:{listedScreens:index?.size??0,removedSeats:records.reduce((n,r)=>n+(r.blockedSeatsRemovedCount??0),0)}};
+}
+
+// Suggestions only, never applied: seats R in every show on one screen (3+ shows), while every one
+// of those shows is at most half full, so a busy or sold-out show never makes every seat look blocked.
+function suggestBlockedSeats(data,index,{minShows=3,maxOccupancy=50,maxSeats=20}={}){
+  const names=new Map(data.theaters.map(t=>[t.id,t.name])),groups=new Map();
+  for(const r of data.records){
+    if(!MAP_STATUSES.includes(r.status)||typeof r.screen!=='string'||!Array.isArray(r.reservedSeats)||!natural(r.capacity)||!r.capacity)continue;
+    const key=`${r.theaterId}|${r.screen}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);
+  }
+  const suggestions=[];
+  for(const [key,shows] of groups){
+    if(shows.length<minShows)continue;
+    const rawBooked=r=>r.blockedSeatBase?.booked??r.booked;
+    if(shows.some(r=>!natural(rawBooked(r))||rawBooked(r)/r.capacity*100>maxOccupancy))continue;
+    const listed=index?.get(key)?.seats??new Set();
+    let common=new Set(shows[0].reservedSeats.map(seat=>seat[0]));
+    for(const r of shows.slice(1)){const ids=new Set(r.reservedSeats.map(seat=>seat[0]));common=new Set([...common].filter(id=>ids.has(id)));}
+    const seats=[...common].filter(id=>!listed.has(id)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+    if(!seats.length||seats.length>maxSeats)continue;
+    const [theaterId,screen]=key.split('|');
+    suggestions.push({theaterId,theater:names.get(theaterId)??'',screen,shows:shows.length,seats});
+  }
+  return suggestions.sort((a,b)=>a.theater.localeCompare(b.theater)||a.screen.localeCompare(b.screen,'en',{numeric:true}));
+}
+
+// Blocked seats the owner confirmed from "Possible blocked seats" on this device. Kept in this
+// browser (localStorage), applied to every report the viewer opens, so tickets and gross drop on
+// the website and in the downloaded report straight away. They are not written to GitHub: to make
+// them permanent for every device and for Actions reports, add them to data/blocked-seats.json.
+// Uses the same rules as the scanner (applyBlockedSeats): exact theatre + screen, only seats that
+// are reserved in that show, never removed twice.
+const CONFIRMED_KEY='usa-boxoffice:confirmed-blocked-seats';
+const CONFIRM_THEATER=/^[a-z0-9]{3,12}$/,CONFIRM_SCREEN=/^[A-Za-z0-9 _-]{1,16}$/,CONFIRM_SEAT=/^[A-Za-z0-9 ._-]{1,16}$/;
+function cleanConfirmed(list){
+  const out=new Map();
+  for(const x of Array.isArray(list)?list:[]){
+    const theaterId=String(x?.theaterId??'').toLowerCase(),screen=String(x?.screen??'');
+    if(!CONFIRM_THEATER.test(theaterId)||!CONFIRM_SCREEN.test(screen)||!Array.isArray(x.seats))continue;
+    const seats=x.seats.map(String).filter(s=>CONFIRM_SEAT.test(s)).slice(0,200);if(!seats.length)continue;
+    const key=`${theaterId}|${screen}`,prev=out.get(key);
+    out.set(key,{theaterId,screen,theater:String(x.theater??prev?.theater??'').slice(0,120),seats:[...new Set([...(prev?.seats??[]),...seats])],confirmedAt:String(x.confirmedAt??prev?.confirmedAt??'')});
+  }
+  return [...out.values()];
+}
+function loadConfirmed(){try{return cleanConfirmed(JSON.parse(localStorage.getItem(CONFIRMED_KEY)||'[]'));}catch{return [];}}
+function saveConfirmed(list){const clean=cleanConfirmed(list);try{localStorage.setItem(CONFIRMED_KEY,JSON.stringify(clean));}catch{}return clean;}
+const confirmedKey=x=>`${String(x.theaterId).toLowerCase()}|${x.screen}`;
+
+// Returns a copy of a raw report with confirmed seats removed. The report's own blocked-seat
+// removals (from the repository list) are kept by merging them into the same screen entry.
+function applyConfirmedSeats(raw,confirmed){
+  if(!raw||!Array.isArray(raw.records)||!confirmed?.length)return raw;
+  const byKey=new Map(confirmed.map(x=>[confirmedKey(x),x]));
+  const merged=new Map();
+  for(const r of raw.records){
+    const key=`${r.theaterId}|${r.screen}`;if(!byKey.has(key))continue;
+    const seats=merged.get(key)??new Set(byKey.get(key).seats);
+    for(const s of [...(Array.isArray(r.blockedSeatsRemoved)?r.blockedSeatsRemoved:[]),...(Array.isArray(r.blockedSeatsNotReserved)?r.blockedSeatsNotReserved:[])])if(typeof s==='string'&&CONFIRM_SEAT.test(s))seats.add(s);
+    merged.set(key,seats);
+  }
+  if(!merged.size)return {...raw,blockedSeatSuggestions:markSuggestions(raw.blockedSeatSuggestions,byKey)};
+  const index=validateBlockedSeats({version:1,screens:[...merged].map(([key,seats])=>{const [theaterId,screen]=key.split('|');return {theaterId,screen,seats:[...seats]};})});
+  const records=raw.records.map(r=>merged.has(`${r.theaterId}|${r.screen}`)?{...applyBlockedSeats(r,index),confirmedOnDevice:true}:r);
+  return {...raw,records,blockedSeatSuggestions:markSuggestions(raw.blockedSeatSuggestions,byKey)};
+}
+function markSuggestions(list,byKey){return Array.isArray(list)?list.map(x=>{const c=byKey.get(`${String(x?.theaterId).toLowerCase()}|${x?.screen}`);return c&&Array.isArray(x.seats)&&x.seats.every(s=>c.seats.includes(s))?{...x,confirmed:true}:x;}):list;}
+
+return {loadConfirmed,saveConfirmed,applyConfirmedSeats,confirmedKey};})();
 function demoReport(){
   const movieId='900001',date='2027-01-12',checkedAt='2026-12-18T16:00:00Z';
   const venues=[['AMC Harbor Point','Seattle','WA',108,2150,[36,71,93]],['Cinemark North Avenue','Dallas','TX',146,1840,[18,103,122]],['Regal Garden Square','Atlanta','GA',124,1700,[27,62,85]],['AMC Park Lane','New York','NY',92,2390,[45,79,86]],['Cinemark Westgate','Los Angeles','CA',132,1950,[22,91,108]],['Lakeside Cinema','Madison','WI',80,1500,[11,38,56]]];
@@ -998,14 +1136,18 @@ function activate(key){activeKey=key;active=loaded.get(key);compareKey=null;comp
   $('report-meta').innerHTML=[`Checked ${clock(active.checkedAt,'America/Chicago')} CT`,`${clock(active.checkedAt,'Asia/Kolkata')} IST`,active.recheckedAt?`Unresolved shows rechecked ${clock(active.recheckedAt,'America/Chicago')} CT`:''].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   render();
 }
-function addReport(text,label,key=`import:${++importCount}`){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const report=validateReport(JSON.parse(text));loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
+// Raw reports are kept so blocked seats confirmed on this device can be re-applied at any time.
+const rawReports=new Map();
+const buildReport=raw=>validateReport(applyConfirmedSeats(raw,loadConfirmed()));
+function rebuildReports(){for(const [key,raw] of rawReports)loaded.set(key,buildReport(raw));if(activeKey&&loaded.has(activeKey)){active=loaded.get(activeKey);render();}}
+function addReport(text,label,key=`import:${++importCount}`){if(text.length>MAX_JSON)throw Error('JSON exceeds the 20 MB limit.');const raw=JSON.parse(text);const report=buildReport(raw);rawReports.set(key,raw);loaded.set(key,report);$('importer').hidden=true;$('toggle-import').setAttribute('aria-expanded','false');
   renderHistory();activate(key);message(report.demo?'Demo preview loaded. All theatres and figures in this sample are fictional.':`Loaded ${label}: ${report.theaters.length.toLocaleString()} theatres, ${makeRows(report).length.toLocaleString()} shows.${historyEntries.has(key)?' Public report opened from GitHub.':' Imported data stays on this device.'}`);
 }
 async function downloadReport(entry){
   const response=await fetch(snapshotUrl(entry),{cache:'force-cache'});
   if(!response.ok)throw Error(`Report download failed (HTTP ${response.status})`);
   if(Number(response.headers.get('content-length'))>MAX_JSON)throw Error('Report exceeds the 20 MB limit.');
-  const text=await response.text(),report=validateReport(JSON.parse(text));
+  const text=await response.text(),report=buildReport(JSON.parse(text));
   if(report.movieId!==entry.movieId||report.date!==entry.date||report.scope!==entry.scope||report.mode!==entry.mode||report.checkedAt!==entry.checkedAt)throw Error('Snapshot does not match its history entry.');
   return {text,report};
 }
@@ -1097,7 +1239,13 @@ function formatShare(rows){const groups=formatGroups(rows),total=groups.reduce((
 const atpText=c=>c===null?'<span class="location">—</span>':`<span class="atp">${esc(exactDollars(c))}</span>`;
 function theatreTable(groups,ranked=false){return `<div class="scroll"><table class="rtable"><thead><tr>${ranked?'<th>#</th>':''}<th>Theatre</th><th class="numeric">Shows</th><th class="numeric">Booked / seats</th><th class="numeric">Occupancy</th><th class="numeric">ATP</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map((g,i)=>{const t=g.rows[0].theater;return `<tr>${ranked?`<td class="rank">${i+1}</td>`:''}<td class="primary"><button class="link theatre-name" data-theatre="${esc(t.id)}">${esc(t.name)}</button><span class="location">${esc(t.city)}, ${esc(t.state)} · ${esc(t.chain)}</span></td>${cell('Shows',`${g.shows}${g.unknown?`<span class="location">${g.unknown} unresolved</span>`:''}`,'numeric')}${cell('Booked / seats',`${num(g.booked)} / ${num(g.capacity||null)}`,'numeric')}${cell('Occupancy',`${pct(g.occupancy)}${meter(g.occupancy)}`,'numeric')}${cell('ATP',atpText(atpCents(g.rows)),'numeric')}${cell('Est. gross',`<span class="money" title="${esc(exactDollars(g.grossCents))}">${dollars(g.grossCents)}</span>${g.unpriced?'<span class="location">Partly priced</span>':''}`,'numeric')}</tr>`;}).join('')}</tbody></table></div>`;}
 function formatTable(rows){const groups=formatGroups(rows);return `<div class="scroll"><table class="rtable"><thead><tr><th>Format</th><th class="numeric">Shows</th><th class="numeric">Tickets</th><th class="numeric">Occupancy</th><th class="numeric">Est. gross</th></tr></thead><tbody>${groups.map(g=>`<tr><td class="primary"><button class="format-open" data-format="${esc(g.name)}" aria-haspopup="dialog" title="See every ${esc(g.name)} show">${formatChip(g.name)}</button></td>${cell('Shows',num(g.shows),'numeric')}${cell('Tickets',`${num(g.booked)}${g.unknown?`<span class="location">${g.unknown} unresolved</span>`:''}`,'numeric')}${cell('Occupancy',pct(g.occupancy),'numeric')}${cell('Est. gross',`<span class="money">${dollars(g.grossCents)}</span>${g.unpriced?'<span class="location">Partly priced</span>':''}`,'numeric')}</tr>`).join('')}</tbody></table></div>`;}
-function suggestionList(){const list=active.blockedSuggestions??[];if(!list.length)return '';return `<section class="panel"><div class="panel-head"><h2>Possible blocked seats</h2><span class="note">Not applied. Seats reserved in every show on one screen.</span></div><div class="scroll"><table class="rtable"><thead><tr><th>Theatre</th><th>Screen</th><th class="numeric">Shows</th><th>Seats</th></tr></thead><tbody>${list.map(x=>`<tr><td class="primary"><b>${esc(x.theater)}</b><span class="location">${esc(x.theaterId)}</span></td>${cell('Screen',esc(x.screen))}${cell('Shows',x.shows,'numeric')}${cell('Seats',esc(x.seats.join(', ')))}</tr>`).join('')}</tbody></table></div><p class="growth-note">Check these on Fandango, then add real blocked seats to data/blocked-seats.json.</p></section>`;}
+function suggestionList(){const list=active.blockedSuggestions??[],confirmed=loadConfirmed();if(!list.length&&!confirmed.length)return '';
+  const rows=list.map(x=>`<tr><td class="primary"><b>${esc(x.theater)}</b><span class="location">${esc(x.theaterId)}</span></td>${cell('Screen',esc(x.screen))}${cell('Shows',x.shows,'numeric')}${cell('Seats',esc(x.seats.join(', ')))}<td data-label="Action" class="action-cell">${x.confirmed?`<span class="badge ok">Confirmed</span><button class="quiet" data-unconfirm="${esc(confirmedKey(x))}">Undo</button>`:`<button class="button confirm-seats" data-confirm='${esc(JSON.stringify({theaterId:x.theaterId,theater:x.theater,screen:x.screen,seats:x.seats}))}'>Confirm</button>`}</td></tr>`).join('');
+  const others=confirmed.filter(c=>!list.some(x=>x.confirmed&&confirmedKey(x)===confirmedKey(c)));
+  return `<section class="panel"><div class="panel-head"><h2>Possible blocked seats</h2><span class="note">Seats reserved in every show on one screen</span></div>
+  ${list.length?`<div class="scroll"><table class="rtable"><thead><tr><th>Theatre</th><th>Screen</th><th class="numeric">Shows</th><th>Seats</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+  ${others.length?`<h3>Also confirmed on this device</h3><div class="scroll"><table class="rtable"><tbody>${others.map(c=>`<tr><td class="primary"><b>${esc(c.theater||c.theaterId)}</b><span class="location">${esc(c.theaterId)}</span></td>${cell('Screen',esc(c.screen))}${cell('Seats',esc(c.seats.join(', ')))}<td data-label="Action" class="action-cell"><button class="quiet" data-unconfirm="${esc(confirmedKey(c))}">Undo</button></td></tr>`).join('')}</tbody></table></div>`:''}
+  <p class="growth-note">Confirm removes those seats from tickets and gross right away, on the website and in the downloaded report, for every movie on that screen. It is saved in this browser only. To make it permanent for every device and future GitHub reports, send the confirmed list to add to data/blocked-seats.json.${confirmed.length?' <button class="link" data-copy-confirmed>Copy confirmed list</button>':''}</p></section>`;}
 function warningList(rows){const groups=warningGroups(rows);return `<section class="panel"><div class="panel-head"><h2>Shows to check</h2><span class="note">${groups.length} theatres, ${groups.reduce((n,g)=>n+g.issues.length,0)} shows</span></div>${groups.length?`<div class="scroll"><table class="rtable"><thead><tr><th>Theatre</th><th>Show</th><th>What to check</th></tr></thead><tbody>${groups.map(g=>`<tr><td class="primary"><button class="link theatre-name" data-theatre="${esc(g.theater.id)}">${esc(g.theater.name)}</button><span class="location">${esc(g.theater.city)}, ${esc(g.theater.state)}</span></td>${cell('Shows',g.issues.map(i=>`<span class="location">${esc(localTime(i.show.localDateTime))}, ${esc(i.show.localDateTime.slice(5,10))}</span>`).join(''))}${cell('What to check',g.issues.map(i=>`<span class="location"><b>${esc(localTime(i.show.localDateTime))}</b> ${esc((STATUS[i.status]??[i.status])[0])}${i.reason?`: ${esc(reasonText(i.reason))}`:''}${i.unpriced?', price unknown':''}${i.unmappedCapacity?`, ${i.unmappedCapacity} seats not drawn`:''}</span>`).join(''))}</tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing to check in the current filters.</p>'}</section>`;}
 function showTable(rows,{theatre=true}={}){return `<table class="rtable"><thead><tr><th>Show</th>${theatre?'<th>Theatre</th>':''}<th>Format</th><th class="numeric">Booked / seats</th><th class="numeric">ATP</th><th class="numeric">Est. gross</th><th>Status</th></tr></thead><tbody>${rows.map(({theater:t,show:s,record:r})=>`<tr><td class="primary">${s.bookingUrl?`<a class="showtime" href="${esc(s.bookingUrl)}" target="_blank" rel="noopener noreferrer" title="Open this show on Fandango">${localTime(s.localDateTime)}</a>`:`<span class="showtime">${localTime(s.localDateTime)}</span>`}<span class="location">${esc(new Date(s.localDateTime.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}))}</span></td>${theatre?cell('Theatre',`<b>${esc(t.name)}</b><span class="location">${esc(t.city)}, ${esc(t.state)}</span>`):''}${cell('Format',`${formatChip(s.format)}${r?.screen?`<span class="screen">Screen ${esc(r.screen)}</span>`:''}`)}${cell('Booked / seats',`${num(r?.booked)} / ${num(r?.capacity)}${r?.capacity?meter(100*r.booked/r.capacity):''}${r?.blockedRemoved?`<span class="location" title="${esc(r.blockedSeats.join(', '))}">${r.blockedRemoved} blocked removed, raw ${num(r.bookedRaw)}</span>`:''}`,'numeric')}${cell('ATP',atpText(atpCents([{record:r}])),'numeric')}${cell('Est. gross',`<span class="money" title="${esc(exactDollars(r?.grossCents))}">${dollars(r?.grossCents)}</span>`,'numeric')}${cell('Status',`${badge(r)}${r?.screenConfirmedTime?`<span class="location">Same seats as the verified ${esc(localTime(r.screenConfirmedTime))} show</span>`:''}${r?.reason?`<span class="location">${esc(reasonText(r.reason))}</span>`:''}${r?.warnings?.length?`<details class="map-note"><summary>Source note</summary><p>${esc(r.warnings.join('; '))}</p></details>`:''}`)}</tr>`).join('')}</tbody></table>`;}
 function pagination(total){const size=pageSize(),max=Math.max(1,Math.ceil(total/size));if(total<=size)return '';return `<div class="pagination"><span>${page*size+1}–${Math.min(total,(page+1)*size)} of ${num(total)}</span><div class="toolbar"><button class="button" data-page="prev" ${page===0?'disabled':''}>Previous</button><button class="button" data-page="next" ${page+1>=max?'disabled':''}>Next</button></div></div>`;}
@@ -1233,7 +1381,11 @@ $('refresh-history').onclick=()=>refreshHistory();
 for(const id of ['search','state','chain','sort'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=0;render();});
 const transition=update=>document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches?document.startViewTransition(update):update();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.tab)return;transition(()=>{tab=b.dataset.tab;page=0;render();});if(smallScreen.matches)window.scrollTo({top:0,behavior:'smooth'});});
-$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.growth){openGrowthList(button.dataset.growth);}else if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;{const atp=atpCents(rows);$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows${atp===null?'':` · ATP ${exactDollars(atp)}`}`;}$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
+$('content').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;
+  if(button.dataset.confirm){const x=JSON.parse(button.dataset.confirm);saveConfirmed([...loadConfirmed(),{...x,confirmedAt:new Date().toISOString()}]);rebuildReports();message(`Confirmed ${x.seats.length} blocked seat(s) at ${x.theater}, screen ${x.screen}. Tickets and gross updated on this device.`);return;}
+  if(button.dataset.unconfirm){saveConfirmed(loadConfirmed().filter(c=>confirmedKey(c)!==button.dataset.unconfirm));rebuildReports();message('Confirmation removed. Those seats count as booked again on this device.');return;}
+  if('copyConfirmed' in button.dataset){const text=loadConfirmed().map(c=>JSON.stringify({theaterId:c.theaterId,theater:c.theater,screen:c.screen,seats:c.seats,note:`owner confirmed ${c.confirmedAt.slice(0,10)}`})).join(',\n');navigator.clipboard?.writeText(text).then(()=>message('Confirmed list copied. Paste it into data/blocked-seats.json, or send it to have it added.'),()=>message('Could not copy. Select the seats in the list instead.',true));return;}
+  if(button.dataset.growth){openGrowthList(button.dataset.growth);}else if(button.dataset.goto){tab=button.dataset.goto;page=0;render();window.scrollTo({top:$('dashboard').offsetTop,behavior:'smooth'});}else if(button.dataset.page){page+=button.dataset.page==='next'?1:-1;render();}else if(button.dataset.theatre){const rows=visibleRows.filter(r=>r.theater.id===button.dataset.theatre),t=rows[0]?.theater;if(!t)return;$('detail-title').textContent=t.name;{const atp=atpCents(rows);$('detail-meta').textContent=`${t.city}, ${t.state} · ${t.chain} · ${rows.length} shows${atp===null?'':` · ATP ${exactDollars(atp)}`}`;}$('detail-content').innerHTML=showTable([...rows].sort((a,b)=>a.show.localDateTime.localeCompare(b.show.localDateTime)),{theatre:false});$('detail').showModal();}});
 $('content').addEventListener('change',e=>{if(e.target.id==='compare-with'){compareKey=e.target.value;compareError='';page=0;render();}});
 // "N unresolved" opens every unresolved show in the current filters at once.
 $('metrics').addEventListener('click',e=>{if(!e.target.closest('[data-unresolved]'))return;// Real failures (sold out, theatre errors, disagreements) first; general admission, which has no seat map at all, last.

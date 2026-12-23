@@ -5,6 +5,7 @@ import {countSeats,soldOutFallback} from '../src/seats.mjs';
 import {validateBlockedSeats,applyBlockedSeats,applyBlockedSeatsToReport,suggestBlockedSeats} from '../src/blocked-seats.mjs';
 import {reports} from '../src/report.mjs';
 import {validateReport,makeRows,summarize} from '../web/core.mjs';
+import {applyConfirmedSeats} from '../web/confirmed-seats.mjs';
 
 const seat=(id,row,column,status,areaId='1')=>({id,row,column,status,type:'standard',areaId});
 const areas=[{id:'1',ticketInfo:[{desc:'Adult',price:'16.50',admissionsPerTicket:1}]},{id:'2',ticketInfo:[{desc:'Adult',price:'20.00',admissionsPerTicket:1}]}];
@@ -112,4 +113,22 @@ test('a show whose only reserved seats are listed blocked seats without prices e
   assert.deepEqual(applyBlockedSeats(out,list),out,'idempotent');
   const partly={...r,booked:3,reservedSeats:[...r.reservedSeats,['B2',null,2,2]]};
   assert.equal(applyBlockedSeats(partly,list).grossCents,null,'a real booking with no price stays unpriced');
+});
+
+test('seats confirmed in the viewer drop from tickets and gross, together with the repository list',()=>{
+  const theaters=[{id:'aavbq',name:'Cinemark Bistro Charlotte',state:'NC',city:'Charlotte',chain:'Cinemark',shows:['s0','s1','s2'].map((id,i)=>({id,localDateTime:`2027-01-11T1${i}:00:00-05:00`,format:'Standard',bookingUrl:'https://tickets.fandango.com/x?mid=248907'}))}];
+  const records=[['A1','C3','B5'],['A1','C3','B5','D1'],['A1','C3','B5']].map((ids,i)=>({...record(ids),showId:'s'+i,hash:'s'+i,localDateTime:theaters[0].shows[i].localDateTime,countingVersion:3}));
+  const data={version:1,movieId:'248907',date:'2027-01-11',scope:'nationwide',mode:'seats',checkedAt:'2026-12-19T01:00:00Z',...applyBlockedSeatsToReport({theaters,records},list)};
+  data.blockedSeatSuggestions=suggestBlockedSeats(data,list);
+  assert.deepEqual(data.blockedSeatSuggestions.map(x=>x.seats),[['B5']]);
+  const confirmed=[{theaterId:'aavbq',screen:'2',seats:['B5'],theater:'Cinemark Bistro Charlotte',confirmedAt:'2026-12-22T00:00:00Z'}];
+  const once=applyConfirmedSeats(data,confirmed),twice=applyConfirmedSeats(once,confirmed);
+  const v=validateReport(once),sum=summarize(makeRows(v));
+  assert.equal(sum.booked,1,'B5 removed from all 3 shows; A1 and C3 stay removed; D1 is a real booking');
+  assert.equal(sum.grossCents,1650);
+  assert.equal(summarize(makeRows(validateReport(twice))).booked,1,'applying again never removes twice');
+  assert.equal(v.blockedSuggestions[0].confirmed,true);
+  assert.equal(summarize(makeRows(validateReport(applyConfirmedSeats(data,[])))).booked,4,'undo returns to the repository figures');
+  const otherScreen=applyConfirmedSeats(data,[{...confirmed[0],screen:'5'}]);
+  assert.equal(summarize(makeRows(validateReport(otherScreen))).booked,4,'only the exact theatre and screen');
 });

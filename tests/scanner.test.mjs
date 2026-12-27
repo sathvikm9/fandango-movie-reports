@@ -249,3 +249,12 @@ test('without enough time left the theatre-system retry is skipped, not a reason
   assert.equal(result.complete,true);assert.equal(calls,3);assert.equal(result.data.coverage.systemRetrySkipped,1);
   assert.equal(result.data.records[0].reason,'theatre-system-error','left for recheck_unresolved');
 });
+
+test('tickets that all share one name are priced at the full-price (highest) rate',()=>{
+  const seats=[seat(1,'R'),seat(2),seat(3)];
+  const map=tickets=>({tmsId:'AAOPP',totalSeatCount:3,totalAvailableSeatCount:2,seats,areas:[{id:'1',code:'reserved1',ticketInfo:tickets}]});
+  const shared=countSeats(map([{desc:'Gen Adm: Special Event',price:'16.28',admissionsPerTicket:1},{desc:'Gen Adm: Special Event',price:'13.02',admissionsPerTicket:1}]),'aaopp');
+  assert.equal(shared.priceCents,1628);assert.equal(shared.grossCents,1628);
+  const mixed=countSeats(map([{desc:'Matinee',price:'16.28',admissionsPerTicket:1},{desc:'Child',price:'13.02',admissionsPerTicket:1}]),'aaopp');
+  assert.equal(mixed.priceCents,null,'differently named tickets with no adult label stay unpriced');
+});

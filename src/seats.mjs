@@ -7,8 +7,13 @@ export function screenOf(raw){const v=raw?.auditoriumId;return Number.isSafeInte
 function price(area){
   const tickets=(area?.ticketInfo??[]).filter(t=>t.admissionsPerTicket===1&&!t.isFanSeat&&/^\d+(?:\.\d{1,2})?$/.test(String(t.price)));
   const adult=tickets.filter(t=>/\b(adult|general(?: admission)?|regular|admit one)\b/i.test(t.desc??''));
-  const rates=[...new Set((adult.length?adult:tickets).map(t=>Math.round(Number(t.price)*100)))];
-  return rates.length===1&&int(rates[0])&&rates[0]<=100000?rates[0]:null;
+  const pool=adult.length?adult:tickets,rates=[...new Set(pool.map(t=>Math.round(Number(t.price)*100)))];
+  // Some theatres list every ticket under one shared name (e.g. two "Gen Adm: Special Event" tickets at $16.28 and
+  // $13.02): the higher one is the full-price ticket, the lower a child/senior rate. Only when every candidate ticket
+  // has the same name; differently named tickets with no adult label stay unpriced.
+  const sameName=rates.length>1&&new Set(pool.map(t=>String(t.desc??'').trim().toLowerCase())).size===1&&String(pool[0].desc??'').trim();
+  const rate=rates.length===1?rates[0]:sameName?Math.max(...rates):null;
+  return int(rate)&&rate<=100000?rate:null;
 }
 export function countSeats(raw,theaterId){
   if(String(raw?.tmsId).toLowerCase()!==theaterId.toLowerCase()||!Array.isArray(raw?.seats)||!raw.seats.length)throw Error('Seat-map identity or inventory missing');
